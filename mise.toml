@@ -1,0 +1,125 @@
+[tools]
+node = "24"
+# Quality gates. Pinned on purpose: developers and CI read this file.
+hk = "2.15.0"
+jactionlint = "2.7.0"
+shellcheck = "0.12.0"
+betterleaks = "1.10.1"
+typos = "1.53.0"
+oxfmt = "0.81.0"
+rumdl = "0.4.2"
+vacuum = "0.43.0"
+"github:oasdiff/oasdiff" = "1.43.0"
+"github:agent-sh/agnix" = "0.62.1"
+osv-scanner = "2.7.1"
+
+[tasks.install]
+description = "Install npm dependencies in every package"
+depends = ["install-root", "install-contract", "install-backend", "install-frontend"]
+
+[tasks.install-root]
+description = "Install root tooling: import graph and commit message linter"
+run = "npm install"
+
+[tasks.install-contract]
+dir = "api-contract"
+run = "npm install"
+
+[tasks.install-backend]
+dir = "backend"
+run = "npm install"
+
+[tasks.install-frontend]
+dir = "frontend"
+run = "npm install"
+
+[tasks.check]
+description = "Run every check (hooks, linters, types, tests). CI runs this exact task"
+depends = ["contract", "client", "backend-generate"]
+run = "hk check --all"
+
+[tasks.fix]
+description = "Apply the safe autofixes, then review the diff"
+depends = ["contract", "client", "backend-generate"]
+run = "hk fix"
+
+[tasks.security]
+description = "Scan lockfiles for known vulnerabilities (needs network)"
+run = "osv-scanner scan source -r . --config osv-scanner.toml"
+
+[tasks.contract-diff]
+description = "Fail on breaking OpenAPI changes against a git ref (default origin/main)"
+run = "node scripts/contract-diff.mjs"
+
+[tasks.commits]
+description = "Check commit messages against Conventional Commits (default origin/main)"
+run = "node scripts/check-commits.mjs"
+
+[tasks.imports]
+description = "Check the import graph: cycles, package boundaries, dev deps in prod code"
+run = "npm run imports"
+
+[tasks.hooks]
+description = "Install the git hooks in this clone"
+run = "hk install --mise"
+
+[tasks.contract]
+description = "Compile TypeSpec contract to OpenAPI 3.1"
+dir = "api-contract"
+run = "npm run compile"
+
+[tasks.client]
+description = "Generate TypeScript SDK from OpenAPI contract"
+dir = "frontend"
+depends = ["contract"]
+run = "npm run api:generate"
+
+[tasks.backend]
+description = "Generate backend types/schemas from OpenAPI and run Fastify dev server"
+dir = "backend"
+depends = ["contract"]
+run = "npm run dev"
+
+[tasks.backend-generate]
+description = "Generate backend types/schemas from OpenAPI"
+dir = "backend"
+depends = ["contract"]
+run = "npm run generate"
+
+[tasks.start]
+description = "Run backend and frontend together"
+depends = ["client", "backend-generate"]
+run = "npm run start"
+
+[tasks.backend-build]
+description = "Generate backend types/schemas from OpenAPI and build with tsc"
+dir = "backend"
+depends = ["contract"]
+run = "npm run build"
+
+[tasks.test]
+description = "Run backend and frontend tests"
+depends = ["test-backend", "test-frontend"]
+
+[tasks.test-backend]
+description = "Run backend tests"
+dir = "backend"
+depends = ["contract"]
+run = "npm test"
+
+[tasks.test-frontend]
+description = "Run frontend tests"
+dir = "frontend"
+run = "npm test"
+
+[tasks.dev]
+description = "Generate SDK and run frontend dev server"
+dir = "frontend"
+depends = ["client"]
+run = "npm run dev"
+
+[tasks.build]
+description = "Build contract, SDK, frontend bundle and backend"
+depends = ["client", "backend-build"]
+dir = "frontend"
+run = "npm run build"

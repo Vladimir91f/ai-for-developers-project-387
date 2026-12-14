@@ -1,0 +1,70 @@
+version: 2
+updates:
+  # One entry per npm project: this repository has no npm workspaces.
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      root:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
+    directory: '/api-contract'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      api-contract:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
+    directory: '/backend'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      backend:
+        patterns:
+          - '*'
+    # @hey-api/openapi-ts 0.99 reads ts.SyntaxKind, which the TypeScript 7
+    # package (native compiler) does not expose: generation crashes in CI.
+    # Remove once a published openapi-ts supports TypeScript 7. Review 2027-01-01.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types:
+          - 'version-update:semver-major'
+
+  - package-ecosystem: npm
+    directory: '/frontend'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      frontend:
+        patterns:
+          - '*'
+    # Same limitation as /backend: openapi-ts 0.99 breaks on TypeScript 7.
+    # Remove once a published openapi-ts supports TypeScript 7. Review 2027-01-01.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types:
+          - 'version-update:semver-major'
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - '*'

@@ -1,0 +1,152 @@
+/// Quality gates for this repository.
+///
+/// The same configuration drives the git hooks and CI:
+///   pre-commit -> staged files, fixes are applied and staged
+///   commit-msg -> Conventional Commits for the message being written
+///   pre-push   -> every check, whole project
+///   check      -> `mise run check` (CI calls this task)
+///
+/// Tool versions live in mise.toml. Run `mise run hooks` once per clone.
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+/// Generated code, dependencies and build output are never checked directly.
+local ignored = List(
+  "**/node_modules/**",
+  "**/dist/**",
+  "**/src/api/generated/**",
+  "api-contract/tsp-output/**",
+  "**/package-lock.json",
+  ".github/**",
+  ".agents/**",
+  "skills-lock.json",
+)
+
+/// Fast checks: seconds, safe to run on staged files.
+local fast = new Mapping<String, Step> {
+  ["oxfmt"] {
+    glob = List("**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs", "**/*.json", "**/*.css", "**/*.html")
+    exclude = ignored
+    check = "oxfmt --check --no-error-on-unmatched-pattern {{files}}"
+    fix = "oxfmt --write --no-error-on-unmatched-pattern {{files}}"
+  }
+  ["oxlint-frontend"] {
+    glob = List("frontend/**/*.ts", "frontend/**/*.tsx")
+    check = "npm --prefix frontend run lint -- --deny-warnings"
+    fix = "npm --prefix frontend run lint -- --fix"
+  }
+  ["oxlint-backend"] {
+    glob = List("backend/**/*.ts")
+    check = "npm --prefix backend run lint -- --deny-warnings"
+    fix = "npm --prefix backend run lint -- --fix"
+  }
+  ["typos"] {
+    exclude = ignored
+    check = "typos --force-exclude {{files}}"
+    fix = "typos --force-exclude --write-changes {{files}}"
+  }
+  ["rumdl"] {
+    glob = List("**/*.md")
+    exclude = List("**/node_modules/**", "**/dist/**", "**/src/api/generated/**", "api-contract/tsp-output/**")
+    check = "rumdl check {{files}}"
+    fix = "rumdl fmt {{files}}"
+  }
+  ["jactionlint"] {
+    glob = List(".github/workflows/*.y*ml", ".github/actions/**/action.y*ml", ".github/dependabot.y*ml")
+    batch = true
+    diagnostic_format = "gcc"
+    check = "jactionlint --format gcc {{files}}"
+    fix = "jactionlint --fix {{files}}"
+  }
+  ["trailing-whitespace"] = (Builtins.trailing_whitespace) {
+    exclude = ignored
+  }
+  ["newlines"] = (Builtins.newlines) {
+    exclude = ignored
+  }
+  ["merge-conflict"] = Builtins.check_merge_conflict
+}
+
+/// Whole-project checks: type check, tests, dependency tidiness, contract lint.
+local deep = new Mapping<String, Step> {
+  ["typecheck-frontend"] {
+    check = "npm --prefix frontend run typecheck"
+  }
+  ["typecheck-backend"] {
+    check = "npm --prefix backend run typecheck"
+  }
+  ["test-backend"] {
+    check = "npm --prefix backend test"
+  }
+  ["test-frontend"] {
+    check = "npm --prefix frontend test"
+  }
+  ["knip-frontend"] {
+    check = "npm --prefix frontend run knip"
+  }
+  ["knip-backend"] {
+    check = "npm --prefix backend run knip"
+  }
+  ["imports"] {
+    check = "npm run imports"
+  }
+  ["commits"] {
+    check = "node scripts/check-commits.mjs"
+  }
+  ["contract-diff"] {
+    check = "node scripts/contract-diff.mjs"
+  }
+  ["openapi"] {
+    check = "vacuum lint api-contract/tsp-output/openapi.yaml"
+  }
+  ["agnix"] {
+    glob = List("AGENTS.md", "**/AGENTS.md", "**/CLAUDE.md", "**/SKILL.md")
+    check = "agnix --strict ."
+  }
+}
+
+hooks {
+  ["commit-msg"] {
+    steps {
+      // Сообщение проверяется до того, как коммит создан: Conventional Commits.
+      // `npm exec` берёт локальный commitlint из корневого package.json.
+      ["commitlint"] {
+        check = "npm exec -- commitlint --edit {{commit_msg_file}}"
+      }
+    }
+  }
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      ["betterleaks"] = (Builtins.betterleaks) { scan = "staged" }
+      ...fast
+    }
+  }
+  ["fix"] {
+    fix = true
+    steps {
+      ["betterleaks"] = (Builtins.betterleaks) { scan = "staged" }
+      ...fast
+    }
+  }
+  ["check"] {
+    steps {
+      ["betterleaks"] = Builtins.betterleaks
+      ...fast
+      ...deep
+    }
+  }
+  ["pre-push"] {
+    steps {
+      // Scans every commit in the pushed range, so a secret that one commit adds
+      // and a later one removes still fails the push.
+      ["betterleaks"] = (Builtins.betterleaks) { scan = "commits" }
+      // The same aggregate command as CI: it regenerates the contract, the SDK and
+      // the backend types first, which a fresh clone does not have yet.
+      ["project-check"] {
+        check = "mise run check"
+      }
+    }
+  }
+}
