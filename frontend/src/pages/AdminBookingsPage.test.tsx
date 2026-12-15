@@ -117,9 +117,9 @@ describe('AdminBookingsPage', () => {
     expect(table.getByRole('cell', { name: 'Разбор задачи' })).toBeDefined();
     expect(table.getByRole('cell', { name: 'Разобрать архитектуру' })).toBeDefined();
 
-    // 09:00 и 10:00 по Москве: время записи показывается в поясе владельца.
-    expect(table.getByRole('cell', { name: '09:00' })).toBeDefined();
-    expect(table.getByRole('cell', { name: '10:00' })).toBeDefined();
+    // Полные дата и время показываются в поясе владельца.
+    expect(table.getByRole('cell', { name: 'пн, 5 января, 09:00' })).toBeDefined();
+    expect(table.getByRole('cell', { name: 'пн, 5 января, 10:00' })).toBeDefined();
   });
 
   it('группирует записи по календарным дням в часовом поясе владельца', async () => {
@@ -151,7 +151,7 @@ describe('AdminBookingsPage', () => {
     expect(firstDay.queryByRole('cell', { name: 'Мария Смирнова' })).toBeNull();
 
     expect(secondDay.getByRole('cell', { name: 'Мария Смирнова' })).toBeDefined();
-    expect(secondDay.getByRole('cell', { name: '01:30' })).toBeDefined();
+    expect(secondDay.getByRole('cell', { name: 'вт, 6 января, 01:30' })).toBeDefined();
     expect(secondDay.queryByRole('cell', { name: 'Анна Петрова' })).toBeNull();
   });
 

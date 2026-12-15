@@ -15,7 +15,7 @@ import { useCallback, useState } from 'react';
 import type { Booking } from '../api/generated';
 import { adminBookingsCancel, adminBookingsList } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
-import { formatDayAndTime, formatDayHeading, formatDayKey, formatTime } from '../formatting/time';
+import { formatDayAndTime, formatDayHeading, formatDayKey } from '../formatting/time';
 import { useLoad } from '../hooks/useLoad';
 
 type BookingDay = {
@@ -154,7 +154,9 @@ export function AdminBookingsPage() {
                         <Table.Td>{booking.guestEmail}</Table.Td>
                         <Table.Td>{booking.eventTypeTitle}</Table.Td>
                         <Table.Td>{booking.topic}</Table.Td>
-                        <Table.Td>{formatTime(booking.startsAt, state.data.timezone)}</Table.Td>
+                        <Table.Td>
+                          {formatDayAndTime(booking.startsAt, state.data.timezone)}
+                        </Table.Td>
                         <Table.Td>
                           <Button
                             variant="subtle"
