@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 
-/** Ответ сгенерированного SDK: данные есть только при успехе. */
-type LoadResult<T> = { data?: T };
+/** Ответ сгенерированного SDK: данные есть только при успехе, ошибка — при сбое. */
+type LoadResult<T> = { data?: T; error?: unknown };
 
 /** Состояние загрузки данных экрана. */
-type LoadState<T> = { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error' };
+type LoadState<T> =
+  | { status: 'loading' }
+  | { status: 'empty' }
+  | { status: 'ready'; data: T }
+  | { status: 'error' };
 
 /** Загрузка данных экрана и повторный запрос после изменения. */
 type UseLoadResult<T> = {
@@ -14,11 +18,24 @@ type UseLoadResult<T> = {
 };
 
 /**
+ * Превращает ответ SDK в состояние экрана.
+ *
+ * Отсутствие данных без ошибки — это пустое состояние, а не сбой; ошибкой
+ * считается только явная ошибка SDK или исключение запроса.
+ */
+function stateFromResult<T>(result: LoadResult<T>): LoadState<T> {
+  if (result.data !== undefined) {
+    return { status: 'ready', data: result.data };
+  }
+
+  return result.error === undefined ? { status: 'empty' } : { status: 'error' };
+}
+
+/**
  * Загружает данные при монтировании и умеет перезапросить их.
  *
  * `load` должен быть стабильным (`useCallback`): эффект перезапускается при
- * смене функции. Ошибка и отсутствие данных дают явное состояние `error`, а не
- * `undefined`, поэтому экран не кодирует сбой через пустое значение.
+ * смене функции.
  */
 export function useLoad<T>(load: () => Promise<LoadResult<T>>): UseLoadResult<T> {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' });
@@ -27,9 +44,9 @@ export function useLoad<T>(load: () => Promise<LoadResult<T>>): UseLoadResult<T>
     let active = true;
 
     load()
-      .then(({ data }) => {
+      .then((result) => {
         if (active) {
-          setState(data === undefined ? { status: 'error' } : { status: 'ready', data });
+          setState(stateFromResult(result));
         }
       })
       .catch(() => {
@@ -45,10 +62,11 @@ export function useLoad<T>(load: () => Promise<LoadResult<T>>): UseLoadResult<T>
 
   const reload = useCallback(async (): Promise<boolean> => {
     try {
-      const { data } = await load();
-      setState(data === undefined ? { status: 'error' } : { status: 'ready', data });
+      const next = stateFromResult(await load());
 
-      return data !== undefined;
+      setState(next);
+
+      return next.status !== 'error';
     } catch {
       setState({ status: 'error' });
 

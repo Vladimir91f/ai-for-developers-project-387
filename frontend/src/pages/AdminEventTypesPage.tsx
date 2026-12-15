@@ -1,7 +1,8 @@
-import { Alert, Button, Card, Container, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Container, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { useCallback } from 'react';
 import { adminEventTypesList } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
+import { EmptyState } from '../components/EmptyState';
 import { useLoad } from '../hooks/useLoad';
 import { DeleteEventTypeModal } from './admin-event-types/DeleteEventTypeModal';
 import { EventTypeFormModal } from './admin-event-types/EventTypeFormModal';
@@ -39,10 +40,8 @@ export function AdminEventTypesPage() {
           </Alert>
         ) : null}
 
-        {state.status === 'ready' && state.data.length === 0 ? (
-          <Card withBorder padding="lg" radius="md">
-            <Text c="dimmed">Пока нет типов встреч</Text>
-          </Card>
+        {state.status === 'empty' || (state.status === 'ready' && state.data.length === 0) ? (
+          <EmptyState>Пока нет типов встреч</EmptyState>
         ) : null}
 
         {state.status === 'ready' && state.data.length > 0 ? (

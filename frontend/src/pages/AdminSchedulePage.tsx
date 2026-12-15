@@ -14,6 +14,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { ValidationError, WorkingInterval } from '../api/generated';
 import { adminScheduleRead, adminScheduleReplace } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
+import { EmptyState } from '../components/EmptyState';
 import { useLoad } from '../hooks/useLoad';
 
 /** Дни недели по контракту: 1 — понедельник, 7 — воскресенье. */
@@ -208,6 +209,8 @@ export function AdminSchedulePage() {
             Обновите страницу и попробуйте ещё раз.
           </Alert>
         ) : null}
+
+        {state.status === 'empty' ? <EmptyState>Рабочее время не задано</EmptyState> : null}
 
         {state.status === 'ready' ? (
           <>

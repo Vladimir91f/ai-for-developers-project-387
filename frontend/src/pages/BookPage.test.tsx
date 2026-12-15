@@ -30,6 +30,30 @@ describe('BookPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Запись' })).toBeDefined();
   });
 
+  it('считает отсутствие данных пустым состоянием, а не ошибкой', async () => {
+    vi.mocked(eventTypesList).mockResolvedValue({
+      data: undefined,
+      error: undefined,
+    } as never);
+
+    renderBookPage();
+
+    expect(await screen.findByText('Пока нет типов встреч')).toBeDefined();
+    expect(screen.queryByText('Не удалось загрузить типы встреч')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('Пока нет типов встреч');
+  });
+
+  it('показывает ошибку, когда загрузка завершилась с ошибкой', async () => {
+    vi.mocked(eventTypesList).mockResolvedValue({
+      data: undefined,
+      error: { code: 'INTERNAL_ERROR', message: 'Ошибка сервера.' },
+    } as never);
+
+    renderBookPage();
+
+    expect(await screen.findByText('Не удалось загрузить типы встреч')).toBeDefined();
+  });
+
   it('показывает название, описание, длительность и ведёт на запись', async () => {
     vi.mocked(eventTypesList).mockResolvedValue({
       data: [

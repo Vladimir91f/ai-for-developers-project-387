@@ -16,6 +16,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { Availability, AvailabilityDay, Booking, EventType } from '../api/generated';
 import { bookingsCreate, eventTypesAvailability, eventTypesList } from '../api/generated';
 import classes from '../App.module.css';
+import { EmptyState } from '../components/EmptyState';
 import { formatDayLabel, formatTime } from '../formatting/time';
 
 type LoadState =
@@ -169,9 +170,9 @@ export function BookEventPage() {
         ) : null}
 
         {state.status === 'not-found' ? (
-          <Alert color="yellow" title="Тип встречи не найден">
+          <EmptyState title="Тип встречи не найден">
             Вернитесь к списку типов встреч и выберите другой формат.
-          </Alert>
+          </EmptyState>
         ) : null}
 
         {state.status === 'ready' ? (
@@ -221,7 +222,7 @@ export function BookEventPage() {
                 ))}
               </Group>
             ) : (
-              <Text c="dimmed">На выбранный день свободных слотов нет</Text>
+              <EmptyState>На выбранный день свободных слотов нет</EmptyState>
             )}
 
             {confirmed ? (

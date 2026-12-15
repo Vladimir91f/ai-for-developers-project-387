@@ -1,7 +1,6 @@
 import {
   Alert,
   Button,
-  Card,
   Container,
   Group,
   Loader,
@@ -15,6 +14,7 @@ import { useCallback, useState } from 'react';
 import type { Booking } from '../api/generated';
 import { adminBookingsCancel, adminBookingsList } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
+import { EmptyState } from '../components/EmptyState';
 import { formatDayAndTime, formatDayHeading, formatDayKey } from '../formatting/time';
 import { useLoad } from '../hooks/useLoad';
 
@@ -124,10 +124,9 @@ export function AdminBookingsPage() {
           </Alert>
         ) : null}
 
-        {state.status === 'ready' && state.data.bookings.length === 0 ? (
-          <Card withBorder padding="lg" radius="md">
-            <Text c="dimmed">Предстоящих записей нет</Text>
-          </Card>
+        {state.status === 'empty' ||
+        (state.status === 'ready' && state.data.bookings.length === 0) ? (
+          <EmptyState>Предстоящих записей нет</EmptyState>
         ) : null}
 
         {state.status === 'ready' && state.data.bookings.length > 0 ? (
