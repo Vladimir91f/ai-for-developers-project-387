@@ -67,6 +67,59 @@ describe('AdminSchedulePage', () => {
     expect(screen.queryByText('Не удалось загрузить рабочее время')).toBeNull();
   });
 
+  it('оставляет редактор доступным при пустом ответе', async () => {
+    vi.mocked(adminScheduleRead).mockResolvedValue({
+      data: undefined,
+      error: undefined,
+    } as never);
+
+    renderSchedulePage();
+
+    expect(await screen.findByText('Рабочее время не задано')).toBeDefined();
+    expect(
+      screen.getByText('Добавьте хотя бы один рабочий интервал, чтобы гости могли записаться.'),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Добавить интервал' }));
+
+    expect(screen.getAllByLabelText('День недели')).toHaveLength(1);
+  });
+
+  it('оставляет редактор доступным, даже если рабочее время не загрузилось', async () => {
+    vi.mocked(adminScheduleRead)
+      .mockResolvedValueOnce({
+        data: undefined,
+        error: { code: 'INTERNAL_ERROR', message: 'Ошибка сервера.' },
+      } as never)
+      .mockResolvedValue({
+        data: weekdaySchedule,
+        error: undefined,
+      } as never);
+    vi.mocked(adminScheduleReplace).mockResolvedValue({
+      data: weekdaySchedule,
+      error: undefined,
+    } as never);
+
+    renderSchedulePage();
+
+    await screen.findByText('Рабочее время не задано');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Добавить интервал' }));
+
+    expect(screen.getAllByLabelText('День недели')).toHaveLength(1);
+    expect((screen.getByLabelText('Начало') as HTMLInputElement).value).toBe('09:00');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    await waitFor(() => {
+      expect(adminScheduleReplace).toHaveBeenCalledWith({
+        body: { intervals: [{ weekday: 1, startTime: '09:00', endTime: '18:00' }] },
+      });
+    });
+
+    expect(await screen.findByText('Рабочее время сохранено')).toBeDefined();
+  });
+
   it('добавляет и удаляет интервалы, не теряя остальные', async () => {
     vi.mocked(adminScheduleRead).mockResolvedValue({
       data: weekdaySchedule,
