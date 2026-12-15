@@ -208,9 +208,11 @@ export function AdminSchedulePage() {
           <EmptyState>Рабочее время не задано</EmptyState>
         ) : null}
 
-        {state.status === 'ready' ? (
+        {state.status !== 'loading' ? (
           <>
-            <Text>Часовой пояс: {state.data.timezone}</Text>
+            {state.status === 'ready' ? (
+              <Text>Часовой пояс: {state.data.timezone}</Text>
+            ) : null}
 
             {saved ? (
               <Alert color="green" title="Рабочее время сохранено">
@@ -228,6 +230,12 @@ export function AdminSchedulePage() {
                   ))}
                 </Stack>
               </Alert>
+            ) : null}
+
+            {rows.length === 0 ? (
+              <Text c="dimmed">
+                Добавьте хотя бы один рабочий интервал, чтобы гости могли записаться.
+              </Text>
             ) : null}
 
             <Stack gap="md">
