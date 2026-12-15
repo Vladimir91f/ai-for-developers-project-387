@@ -26,7 +26,7 @@ jobs:
        contains(github.event.comment.body, ' /opencode') ||
        startsWith(github.event.comment.body, '/opencode'))
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     permissions:
       contents: read
       issues: write
@@ -66,7 +66,7 @@ jobs:
           # На раннере некому ответить на вопрос агента.
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
         run: |
-          timeout -k 10s 420s opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash "
+          timeout -k 10s 600s opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash "
             You are the coding agent of the repository $GITHUB_REPOSITORY, started by GitHub Actions.
             A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
             Read AGENTS.md first. Read the discussion with gh issue view $NUMBER --comments.
