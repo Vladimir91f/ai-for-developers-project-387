@@ -67,6 +67,24 @@ describe('AdminSchedulePage', () => {
     expect(screen.queryByText('Не удалось загрузить рабочее время')).toBeNull();
   });
 
+  it('оставляет редактор доступным при пустом ответе', async () => {
+    vi.mocked(adminScheduleRead).mockResolvedValue({
+      data: undefined,
+      error: undefined,
+    } as never);
+
+    renderSchedulePage();
+
+    expect(await screen.findByText('Рабочее время не задано')).toBeDefined();
+    expect(
+      screen.getByText('Добавьте хотя бы один рабочий интервал, чтобы гости могли записаться.'),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Добавить интервал' }));
+
+    expect(screen.getAllByLabelText('День недели')).toHaveLength(1);
+  });
+
   it('оставляет редактор доступным, даже если рабочее время не загрузилось', async () => {
     vi.mocked(adminScheduleRead)
       .mockResolvedValueOnce({

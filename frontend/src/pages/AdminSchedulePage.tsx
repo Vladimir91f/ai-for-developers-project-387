@@ -210,9 +210,7 @@ export function AdminSchedulePage() {
 
         {state.status !== 'loading' ? (
           <>
-            {state.status === 'ready' ? (
-              <Text>Часовой пояс: {state.data.timezone}</Text>
-            ) : null}
+            {state.status === 'ready' ? <Text>Часовой пояс: {state.data.timezone}</Text> : null}
 
             {saved ? (
               <Alert color="green" title="Рабочее время сохранено">
