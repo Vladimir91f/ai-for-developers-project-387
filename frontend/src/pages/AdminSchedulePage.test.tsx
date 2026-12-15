@@ -54,6 +54,19 @@ describe('AdminSchedulePage', () => {
     expect(ends.map((input) => input.value)).toEqual(['18:00', '13:00']);
   });
 
+  it('показывает нейтральное состояние, если рабочее время не загрузилось', async () => {
+    vi.mocked(adminScheduleRead).mockResolvedValue({
+      data: undefined,
+      error: { code: 'INTERNAL_ERROR', message: 'Ошибка сервера.' },
+    } as never);
+
+    renderSchedulePage();
+
+    expect(await screen.findByRole('status')).toBeDefined();
+    expect(screen.getByText('Рабочее время не задано')).toBeDefined();
+    expect(screen.queryByText('Не удалось загрузить рабочее время')).toBeNull();
+  });
+
   it('добавляет и удаляет интервалы, не теряя остальные', async () => {
     vi.mocked(adminScheduleRead).mockResolvedValue({
       data: weekdaySchedule,

@@ -59,7 +59,13 @@ export async function buildApp({
       }
 
       const accept = request.headers.accept ?? '';
-      if (!accept.includes('text/html')) {
+      const fetchDest = request.headers['sec-fetch-dest'];
+      // Навигация браузера по SPA-маршрутам приходит с Accept text/html.
+      // API-запросы через fetch помечены sec-fetch-dest: empty и не должны
+      // получать index.html даже при нестандартном Accept от прокси.
+      const isDocument =
+        typeof fetchDest === 'string' ? fetchDest === 'document' : accept.includes('text/html');
+      if (!isDocument) {
         return;
       }
 

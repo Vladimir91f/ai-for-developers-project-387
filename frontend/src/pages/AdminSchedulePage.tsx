@@ -14,6 +14,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { ValidationError, WorkingInterval } from '../api/generated';
 import { adminScheduleRead, adminScheduleReplace } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
+import { EmptyState } from '../components/EmptyState';
 import { useLoad } from '../hooks/useLoad';
 
 /** Дни недели по контракту: 1 — понедельник, 7 — воскресенье. */
@@ -203,10 +204,8 @@ export function AdminSchedulePage() {
 
         {state.status === 'loading' ? <Loader data-testid="schedule-loader" /> : null}
 
-        {state.status === 'error' ? (
-          <Alert color="red" title="Не удалось загрузить рабочее время">
-            Обновите страницу и попробуйте ещё раз.
-          </Alert>
+        {state.status === 'empty' || state.status === 'error' ? (
+          <EmptyState>Рабочее время не задано</EmptyState>
         ) : null}
 
         {state.status === 'ready' ? (

@@ -109,7 +109,21 @@ describe('BookEventPage', () => {
     renderBookEventPage();
 
     expect(await screen.findByText('На выбранный день свободных слотов нет')).toBeDefined();
+    expect(screen.getByRole('status').textContent).toBe('На выбранный день свободных слотов нет');
     expect(screen.queryByTestId('day-2026-01-06')).not.toBeNull();
+  });
+
+  it('показывает нейтральное состояние, если слоты не загрузились', async () => {
+    vi.mocked(eventTypesAvailability).mockResolvedValue({
+      data: undefined,
+      error: { code: 'INTERNAL_ERROR', message: 'Ошибка сервера.' },
+    } as never);
+
+    renderBookEventPage();
+
+    expect(await screen.findByRole('status')).toBeDefined();
+    expect(screen.getByText('Свободных слотов нет')).toBeDefined();
+    expect(screen.queryByText('Не удалось загрузить свободные слоты')).toBeNull();
   });
 
   it('показывает понятное сообщение, если тип встречи не найден', async () => {
@@ -121,6 +135,7 @@ describe('BookEventPage', () => {
     renderBookEventPage('unknown');
 
     expect(await screen.findByText('Тип встречи не найден')).toBeDefined();
+    expect(screen.getByRole('status').textContent).toContain('Вернитесь к списку типов встреч');
     expect(screen.getByRole('link', { name: 'К списку типов встреч' }).getAttribute('href')).toBe(
       '/book',
     );

@@ -60,6 +60,19 @@ describe('AdminEventTypesPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Типы встреч' })).toBeDefined();
   });
 
+  it('показывает нейтральное пустое состояние, если загрузка не удалась', async () => {
+    vi.mocked(adminEventTypesList).mockResolvedValue({
+      data: undefined,
+      error: { code: 'INTERNAL_ERROR', message: 'Ошибка сервера.' },
+    } as never);
+
+    renderAdminPage();
+
+    expect(await screen.findByRole('status')).toBeDefined();
+    expect(screen.getByText('Пока нет типов встреч')).toBeDefined();
+    expect(screen.queryByText('Не удалось загрузить типы встреч')).toBeNull();
+  });
+
   it('показывает созданные типы встреч', async () => {
     vi.mocked(adminEventTypesList).mockResolvedValue({
       data: [introCall],

@@ -92,6 +92,19 @@ describe('AdminBookingsPage', () => {
     ]);
   });
 
+  it('показывает нейтральное пустое состояние, если загрузка не удалась', async () => {
+    vi.mocked(adminBookingsList).mockResolvedValue({
+      data: undefined,
+      error: { code: 'INTERNAL_ERROR', message: 'Ошибка сервера.' },
+    } as never);
+
+    renderBookingsPage();
+
+    expect(await screen.findByRole('status')).toBeDefined();
+    expect(screen.getByText('Предстоящих записей нет')).toBeDefined();
+    expect(screen.queryByText('Не удалось загрузить предстоящие записи')).toBeNull();
+  });
+
   it('показывает гостя, email, тип встречи, тему разговора и время в поясе владельца', async () => {
     vi.mocked(adminBookingsList).mockResolvedValue({
       data: bookingList([annaBooking, ivanBooking]),
