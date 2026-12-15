@@ -9,8 +9,11 @@ exclude = [".agents/**"]
 
 # В issue-tracker.md команды gh длиннее 120 символов и не переносятся.
 # Исключение пересмотреть 2026-12-14.
+# Промпты плагина opencode-retro начинаются с YAML-фронтматтера.
+# Исключение пересмотреть 2027-12-15.
 [per-file-ignores]
 "docs/agents/issue-tracker.md" = ["MD013"]
+".retro/prompts/*.md" = ["MD041"]
 
 # README использует сворачиваемый блок Hexlet — это допустимый HTML.
 [MD033]

@@ -224,6 +224,25 @@ CI вызывает `mise run check` в `.github/workflows/quality.yml`; уяз�
 Результат запуска виден в комментариях к issue или pull request и на вкладке
 Actions.
 
+### Авторевью pull request
+
+Воркфлоу `.github/workflows/opencode-review.yml` запускается на событие
+`pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`).
+Черновики, PR из форков и PR не от владельца репозитория пропускаются.
+Ревьюер читает `REVIEW.md`, `AGENTS.md`, описание и diff pull request,
+результаты CI и предыдущие комментарии, затем публикует один отчёт в PR.
+
+Агент работает в режиме планирования: правки файлов, коммиты, команды записи,
+одобрение и слияние запрещены. Воркфлоу выданы права `contents: read`,
+`issues: read`, `actions: read`, `checks: read`, `statuses: read` и
+`pull-requests: write`, работает он через `GITHUB_TOKEN` без
+`AGENT_GITHUB_TOKEN`. Нужен только секрет `OPENCODE_API_KEY`. Запуск ограничен
+таймаутом 15 минут; новый коммит в PR отменяет устаревшее ревью через
+`concurrency` с `cancel-in-progress: true`.
+
+Шаблон pull request с проверками, риском и способом отката лежит в
+`.github/PULL_REQUEST_TEMPLATE.md`, критерии ревью — в `REVIEW.md`.
+
 <!-- Добавьте запись asciinema с демонстрацией запуска -->
 
 ---
