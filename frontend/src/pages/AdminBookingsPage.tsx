@@ -15,8 +15,37 @@ import { useCallback, useState } from 'react';
 import type { Booking } from '../api/generated';
 import { adminBookingsCancel, adminBookingsList } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
-import { formatDayAndTime } from '../formatting/time';
+import { formatDayAndTime, formatDayHeading, formatDayKey } from '../formatting/time';
 import { useLoad } from '../hooks/useLoad';
+
+type BookingDay = {
+  key: string;
+  label: string;
+  bookings: Booking[];
+};
+
+/** Группирует уже отсортированные записи по календарным дням в поясе владельца. */
+function groupBookingsByDay(bookings: Booking[], timezone: string): BookingDay[] {
+  const days = new Map<string, BookingDay>();
+
+  for (const booking of bookings) {
+    const key = formatDayKey(booking.startsAt, timezone);
+    let day = days.get(key);
+
+    if (!day) {
+      day = {
+        key,
+        label: formatDayHeading(booking.startsAt, timezone),
+        bookings: [],
+      };
+      days.set(key, day);
+    }
+
+    day.bookings.push(booking);
+  }
+
+  return [...days.values()];
+}
 
 /** Админский экран предстоящих записей: список всех типов и отмена с подтверждением. */
 export function AdminBookingsPage() {
@@ -99,40 +128,52 @@ export function AdminBookingsPage() {
         ) : null}
 
         {state.status === 'ready' && state.data.bookings.length > 0 ? (
-          <Table striped withTableBorder>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Гость</Table.Th>
-                <Table.Th>Email</Table.Th>
-                <Table.Th>Тип встречи</Table.Th>
-                <Table.Th>Тема разговора</Table.Th>
-                <Table.Th>Время</Table.Th>
-                <Table.Th />
-              </Table.Tr>
-            </Table.Thead>
+          <Stack gap="lg">
+            {groupBookingsByDay(state.data.bookings, state.data.timezone).map((day) => (
+              <Stack key={day.key} gap="xs">
+                <Title order={2} size="h3">
+                  {day.label}
+                </Title>
 
-            <Table.Tbody>
-              {state.data.bookings.map((booking) => (
-                <Table.Tr key={booking.id}>
-                  <Table.Td>{booking.guestName}</Table.Td>
-                  <Table.Td>{booking.guestEmail}</Table.Td>
-                  <Table.Td>{booking.eventTypeTitle}</Table.Td>
-                  <Table.Td>{booking.topic}</Table.Td>
-                  <Table.Td>{formatDayAndTime(booking.startsAt, state.data.timezone)}</Table.Td>
-                  <Table.Td>
-                    <Button
-                      variant="subtle"
-                      color="red"
-                      aria-label={`Отменить запись: ${booking.guestName}`}
-                      onClick={() => openConfirmation(booking)}
-                    >
-                      Отменить
-                    </Button>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+                <Table striped withTableBorder aria-label={day.label}>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Гость</Table.Th>
+                      <Table.Th>Email</Table.Th>
+                      <Table.Th>Тип встречи</Table.Th>
+                      <Table.Th>Тема разговора</Table.Th>
+                      <Table.Th>Время</Table.Th>
+                      <Table.Th />
+                    </Table.Tr>
+                  </Table.Thead>
+
+                  <Table.Tbody>
+                    {day.bookings.map((booking) => (
+                      <Table.Tr key={booking.id}>
+                        <Table.Td>{booking.guestName}</Table.Td>
+                        <Table.Td>{booking.guestEmail}</Table.Td>
+                        <Table.Td>{booking.eventTypeTitle}</Table.Td>
+                        <Table.Td>{booking.topic}</Table.Td>
+                        <Table.Td>
+                          {formatDayAndTime(booking.startsAt, state.data.timezone)}
+                        </Table.Td>
+                        <Table.Td>
+                          <Button
+                            variant="subtle"
+                            color="red"
+                            aria-label={`Отменить запись: ${booking.guestName}`}
+                            onClick={() => openConfirmation(booking)}
+                          >
+                            Отменить
+                          </Button>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Stack>
+            ))}
+          </Stack>
         ) : null}
       </Stack>
 

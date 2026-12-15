@@ -44,6 +44,21 @@ const ivanBooking: Booking = {
   createdAt: '2026-01-04T09:00:00.000Z',
 };
 
+const mariaBooking: Booking = {
+  id: 'booking-3',
+  eventTypeId: 'intro-call',
+  eventTypeTitle: 'Знакомство',
+  topic: 'Обсудить запуск',
+  durationMinutes: 60,
+  // 01:30 следующего дня по Москве: группировка должна учитывать пояс владельца.
+  startsAt: '2026-01-05T22:30:00.000Z',
+  endsAt: '2026-01-05T23:30:00.000Z',
+  guestName: 'Мария Смирнова',
+  guestEmail: 'maria@example.com',
+  status: 'active',
+  createdAt: '2026-01-04T09:00:00.000Z',
+};
+
 function bookingList(bookings: Booking[]): BookingList {
   return { timezone: 'Europe/Moscow', bookings };
 }
@@ -85,17 +100,59 @@ describe('AdminBookingsPage', () => {
 
     renderBookingsPage();
 
-    expect(await screen.findByRole('cell', { name: 'Анна Петрова' })).toBeDefined();
-    expect(screen.getByRole('cell', { name: 'anna@example.com' })).toBeDefined();
-    expect(screen.getByRole('cell', { name: 'Знакомство' })).toBeDefined();
-    expect(screen.getByRole('cell', { name: 'Обсудить сроки проекта' })).toBeDefined();
-    expect(screen.getByRole('cell', { name: 'Иван Петров' })).toBeDefined();
-    expect(screen.getByRole('cell', { name: 'Разбор задачи' })).toBeDefined();
-    expect(screen.getByRole('cell', { name: 'Разобрать архитектуру' })).toBeDefined();
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: '5 января, понедельник',
+      }),
+    ).toBeDefined();
 
-    // 09:00 и 10:00 по Москве: время записи показывается в поясе владельца.
-    expect(screen.getByRole('cell', { name: /09:00/ })).toBeDefined();
-    expect(screen.getByRole('cell', { name: /10:00/ })).toBeDefined();
+    const table = within(screen.getByRole('table', { name: '5 января, понедельник' }));
+
+    expect(table.getByRole('cell', { name: 'Анна Петрова' })).toBeDefined();
+    expect(table.getByRole('cell', { name: 'anna@example.com' })).toBeDefined();
+    expect(table.getByRole('cell', { name: 'Знакомство' })).toBeDefined();
+    expect(table.getByRole('cell', { name: 'Обсудить сроки проекта' })).toBeDefined();
+    expect(table.getByRole('cell', { name: 'Иван Петров' })).toBeDefined();
+    expect(table.getByRole('cell', { name: 'Разбор задачи' })).toBeDefined();
+    expect(table.getByRole('cell', { name: 'Разобрать архитектуру' })).toBeDefined();
+
+    // Полные дата и время показываются в поясе владельца.
+    expect(table.getByRole('cell', { name: 'пн, 5 января, 09:00' })).toBeDefined();
+    expect(table.getByRole('cell', { name: 'пн, 5 января, 10:00' })).toBeDefined();
+  });
+
+  it('группирует записи по календарным дням в часовом поясе владельца', async () => {
+    vi.mocked(adminBookingsList).mockResolvedValue({
+      data: bookingList([annaBooking, ivanBooking, mariaBooking]),
+      error: undefined,
+    } as never);
+
+    renderBookingsPage();
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: '5 января, понедельник',
+      }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: '6 января, вторник',
+      }),
+    ).toBeDefined();
+
+    const firstDay = within(screen.getByRole('table', { name: '5 января, понедельник' }));
+    const secondDay = within(screen.getByRole('table', { name: '6 января, вторник' }));
+
+    expect(firstDay.getByRole('cell', { name: 'Анна Петрова' })).toBeDefined();
+    expect(firstDay.getByRole('cell', { name: 'Иван Петров' })).toBeDefined();
+    expect(firstDay.queryByRole('cell', { name: 'Мария Смирнова' })).toBeNull();
+
+    expect(secondDay.getByRole('cell', { name: 'Мария Смирнова' })).toBeDefined();
+    expect(secondDay.getByRole('cell', { name: 'вт, 6 января, 01:30' })).toBeDefined();
+    expect(secondDay.queryByRole('cell', { name: 'Анна Петрова' })).toBeNull();
   });
 
   it('отменяет запись только после подтверждения и убирает её из списка', async () => {

@@ -16,6 +16,36 @@ export function formatTime(instant: string, timeZone: string): string {
   }).format(new Date(instant));
 }
 
+/** Календарный день мгновения в часовом поясе владельца: `YYYY-MM-DD`. */
+export function formatDayKey(instant: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone,
+  }).formatToParts(new Date(instant));
+
+  const value = (type: 'day' | 'month' | 'year'): string =>
+    parts.find((part) => part.type === type)?.value ?? '';
+
+  return `${value('year')}-${value('month')}-${value('day')}`;
+}
+
+/** Заголовок календарного дня в часовом поясе владельца: `5 января, понедельник`. */
+export function formatDayHeading(instant: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    weekday: 'long',
+    timeZone,
+  }).formatToParts(new Date(instant));
+
+  const value = (type: 'day' | 'month' | 'weekday'): string =>
+    parts.find((part) => part.type === type)?.value ?? '';
+
+  return `${value('day')} ${value('month')}, ${value('weekday')}`;
+}
+
 /** День недели, дата и время в часовом поясе владельца. */
 export function formatDayAndTime(instant: string, timeZone: string): string {
   const moment = new Date(instant);
