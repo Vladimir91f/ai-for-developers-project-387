@@ -56,6 +56,7 @@ export function createBooking(
     id: randomUUID(),
     eventTypeId: eventType.id,
     eventTypeTitle: eventType.title,
+    topic: request.topic ?? eventType.description,
     durationMinutes: eventType.durationMinutes,
     startsAt: slot.startsAt,
     endsAt: slot.endsAt,

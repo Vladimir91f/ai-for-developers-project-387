@@ -92,6 +92,7 @@ test('POST /bookings создаёт активную запись со сним�
 
   assert.equal(booking.eventTypeId, 'intro-call');
   assert.equal(booking.eventTypeTitle, 'Знакомство');
+  assert.equal(booking.topic, introCall.description);
   assert.equal(booking.durationMinutes, 60);
   assert.equal(booking.startsAt, '2026-01-05T06:00:00.000Z');
   assert.equal(booking.endsAt, '2026-01-05T07:00:00.000Z');
@@ -101,6 +102,16 @@ test('POST /bookings создаёт активную запись со сним�
   assert.equal(booking.createdAt, sunday);
   assert.equal(typeof booking.id, 'string');
   assert.ok(booking.id.length > 0);
+});
+
+test('POST /bookings сохраняет тему разговора, указанную гостем', async (t) => {
+  const app = await buildBookingsApp();
+  t.after(() => app.close());
+
+  const response = await book(app, { topic: 'Обсудить сроки проекта' });
+
+  assert.equal(response.statusCode, 201);
+  assert.equal((response.json() as Booking).topic, 'Обсудить сроки проекта');
 });
 
 test('POST /bookings скрывает созданную запись из доступности', async (t) => {
@@ -197,6 +208,19 @@ test('POST /bookings отвечает 400 VALIDATION_ERROR на пустое и�
   const badEmail = await book(app, { guestEmail: 'not-an-email' });
   assert.equal(badEmail.statusCode, 400);
   assert.equal((badEmail.json() as { code: string }).code, 'VALIDATION_ERROR');
+});
+
+test('POST /bookings валидирует тему разговора', async (t) => {
+  const app = await buildBookingsApp();
+  t.after(() => app.close());
+
+  const emptyTopic = await book(app, { topic: '' });
+  assert.equal(emptyTopic.statusCode, 400);
+  assert.equal((emptyTopic.json() as { code: string }).code, 'VALIDATION_ERROR');
+
+  const longTopic = await book(app, { topic: 'x'.repeat(1001) });
+  assert.equal(longTopic.statusCode, 400);
+  assert.equal((longTopic.json() as { code: string }).code, 'VALIDATION_ERROR');
 });
 
 test('POST /bookings отвечает 404 NOT_FOUND на неизвестный тип встречи', async (t) => {

@@ -6,6 +6,7 @@ import {
   Loader,
   Stack,
   Text,
+  Textarea,
   TextInput,
   Title,
 } from '@mantine/core';
@@ -38,6 +39,7 @@ export function BookEventPage() {
   const [selectedSlot, setSelectedSlot] = useState<string>();
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
+  const [topic, setTopic] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -73,6 +75,7 @@ export function BookEventPage() {
         }
 
         setSelectedDate(initialDate(availability.data.days));
+        setTopic(eventType.description);
         setState({ status: 'ready', eventType, availability: availability.data });
       })
       .catch(() => {
@@ -109,6 +112,7 @@ export function BookEventPage() {
           startsAt: selectedSlot,
           guestName,
           guestEmail,
+          topic,
         },
       });
 
@@ -133,7 +137,7 @@ export function BookEventPage() {
 
   /**
    * Заново запрашивает доступность после конфликта.
-   * Имя и email остаются, выбранный слот сбрасывается: его мог занять другой гость.
+   * Имя, email и тема разговора остаются, выбранный слот сбрасывается: его мог занять другой гость.
    */
   async function reloadAvailability(id: string) {
     const availability = await eventTypesAvailability({ path: { eventTypeId: id } });
@@ -264,6 +268,16 @@ export function BookEventPage() {
                       onChange={(event) => setGuestEmail(event.currentTarget.value)}
                       required
                       maxLength={254}
+                    />
+
+                    <Textarea
+                      label="Тема разговора"
+                      value={topic}
+                      onChange={(event) => setTopic(event.currentTarget.value)}
+                      required
+                      minLength={1}
+                      maxLength={1000}
+                      rows={3}
                     />
 
                     <Button type="submit" loading={submitting} disabled={!selectedSlot}>

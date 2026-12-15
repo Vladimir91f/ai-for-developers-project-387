@@ -150,6 +150,11 @@ model Booking {
   /** Снимок названия типа встречи на момент записи. */
   eventTypeTitle: string;
 
+  /** Снимок темы разговора на момент записи. */
+  @minLength(1)
+  @maxLength(1000)
+  topic: string;
+
   /** Снимок длительности типа встречи на момент записи. */
   durationMinutes: int32;
 
@@ -193,6 +198,14 @@ model CreateBookingRequest {
   @format("email")
   @maxLength(254)
   guestEmail: string;
+
+  /**
+   * Тема разговора, которую гость указывает при записи. Если поле не передано,
+   * сохраняется описание типа встречи.
+   */
+  @minLength(1)
+  @maxLength(1000)
+  topic?: string;
 }
 
 /** Предстоящие записи владельца в его часовом поясе. */

@@ -102,9 +102,21 @@ test('GET /admin/bookings отдаёт предстоящие записи по 
   assert.equal(first.guestName, 'Анна Петрова');
   assert.equal(first.guestEmail, 'anna@example.com');
   assert.equal(first.eventTypeTitle, 'Знакомство');
+  assert.equal(first.topic, introCall.description);
   assert.equal(first.durationMinutes, 60);
   assert.equal(first.startsAt, nineAm);
   assert.equal(first.endsAt, tenAm);
+});
+
+test('GET /admin/bookings возвращает тему разговора из записи', async (t) => {
+  const app = await buildAdminBookingsApp();
+  t.after(() => app.close());
+
+  await book(app, { topic: 'Обсудить сроки проекта' });
+
+  const list = await listBookings(app);
+
+  assert.equal(list.bookings[0]?.topic, 'Обсудить сроки проекта');
 });
 
 test('GET /admin/bookings объединяет записи разных типов встреч в один список', async (t) => {

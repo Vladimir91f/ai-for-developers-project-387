@@ -226,6 +226,31 @@ test('PATCH длительности не пересчитывает длите�
   assert.ok(slots.includes('2026-01-05T06:30:00.000Z'), 'слот сразу после записи свободен');
 });
 
+test('PATCH описания не меняет тему разговора в существующей записи', async (t) => {
+  const app = await buildEditApp();
+  t.after(() => app.close());
+
+  await book(app, quickCall.id);
+
+  const patched = await app.inject({
+    method: 'PATCH',
+    url: '/admin/event-types/quick-call',
+    payload: {
+      title: quickCall.title,
+      description: 'Новое описание для будущих записей.',
+      durationMinutes: quickCall.durationMinutes,
+    },
+  });
+  assert.equal(patched.statusCode, 200);
+
+  const bookings = (await app.inject({ method: 'GET', url: '/admin/bookings' })).json() as {
+    bookings: { topic: string }[];
+  };
+
+  assert.equal(bookings.bookings.length, 1);
+  assert.equal(bookings.bookings[0]?.topic, quickCall.description);
+});
+
 test('DELETE /admin/event-types/{id} сохраняет записи и убирает тип из выдачи гостю', async (t) => {
   const app = await buildEditApp();
   t.after(() => app.close());
