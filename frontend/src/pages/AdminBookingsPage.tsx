@@ -11,6 +11,7 @@ import {
   Title,
 } from '@mantine/core';
 import { useCallback, useState } from 'react';
+import { apiErrorMessage } from '../api/error-message';
 import type { Booking } from '../api/generated';
 import { adminBookingsCancel, adminBookingsList } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
@@ -82,8 +83,10 @@ export function AdminBookingsPage() {
     try {
       const result = await adminBookingsCancel({ path: { bookingId: pending.id } });
 
-      if (result.error) {
-        setCancelError(result.error.message);
+      if (result.error !== undefined) {
+        setCancelError(
+          apiErrorMessage(result.error, 'Не удалось отменить запись. Попробуйте ещё раз.'),
+        );
       }
 
       setPending(undefined);
