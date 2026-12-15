@@ -20,6 +20,7 @@ const annaBooking: Booking = {
   id: 'booking-1',
   eventTypeId: 'intro-call',
   eventTypeTitle: 'Знакомство',
+  topic: 'Обсудить сроки проекта',
   durationMinutes: 60,
   startsAt: '2026-01-05T06:00:00.000Z',
   endsAt: '2026-01-05T07:00:00.000Z',
@@ -33,6 +34,7 @@ const ivanBooking: Booking = {
   id: 'booking-2',
   eventTypeId: 'deep-dive',
   eventTypeTitle: 'Разбор задачи',
+  topic: 'Разобрать архитектуру',
   durationMinutes: 30,
   startsAt: '2026-01-05T07:00:00.000Z',
   endsAt: '2026-01-05T07:30:00.000Z',
@@ -75,7 +77,7 @@ describe('AdminBookingsPage', () => {
     ]);
   });
 
-  it('показывает гостя, email, тип встречи и время в поясе владельца', async () => {
+  it('показывает гостя, email, тип встречи, тему разговора и время в поясе владельца', async () => {
     vi.mocked(adminBookingsList).mockResolvedValue({
       data: bookingList([annaBooking, ivanBooking]),
       error: undefined,
@@ -86,8 +88,10 @@ describe('AdminBookingsPage', () => {
     expect(await screen.findByRole('cell', { name: 'Анна Петрова' })).toBeDefined();
     expect(screen.getByRole('cell', { name: 'anna@example.com' })).toBeDefined();
     expect(screen.getByRole('cell', { name: 'Знакомство' })).toBeDefined();
+    expect(screen.getByRole('cell', { name: 'Обсудить сроки проекта' })).toBeDefined();
     expect(screen.getByRole('cell', { name: 'Иван Петров' })).toBeDefined();
     expect(screen.getByRole('cell', { name: 'Разбор задачи' })).toBeDefined();
+    expect(screen.getByRole('cell', { name: 'Разобрать архитектуру' })).toBeDefined();
 
     // 09:00 и 10:00 по Москве: время записи показывается в поясе владельца.
     expect(screen.getByRole('cell', { name: /09:00/ })).toBeDefined();

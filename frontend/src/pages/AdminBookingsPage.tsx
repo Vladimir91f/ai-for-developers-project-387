@@ -105,6 +105,7 @@ export function AdminBookingsPage() {
                 <Table.Th>Гость</Table.Th>
                 <Table.Th>Email</Table.Th>
                 <Table.Th>Тип встречи</Table.Th>
+                <Table.Th>Тема разговора</Table.Th>
                 <Table.Th>Время</Table.Th>
                 <Table.Th />
               </Table.Tr>
@@ -116,6 +117,7 @@ export function AdminBookingsPage() {
                   <Table.Td>{booking.guestName}</Table.Td>
                   <Table.Td>{booking.guestEmail}</Table.Td>
                   <Table.Td>{booking.eventTypeTitle}</Table.Td>
+                  <Table.Td>{booking.topic}</Table.Td>
                   <Table.Td>{formatDayAndTime(booking.startsAt, state.data.timezone)}</Table.Td>
                   <Table.Td>
                     <Button

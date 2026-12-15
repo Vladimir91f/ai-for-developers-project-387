@@ -22,6 +22,7 @@ const confirmedBooking = {
   id: 'booking-1',
   eventTypeId: 'intro-call',
   eventTypeTitle: 'Знакомство',
+  topic: 'Короткий созвон, чтобы обсудить задачу.',
   durationMinutes: 60,
   startsAt: '2026-01-06T06:00:00.000Z',
   endsAt: '2026-01-06T07:00:00.000Z',
@@ -75,7 +76,9 @@ describe('BookEventPage', () => {
     renderBookEventPage();
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Знакомство' })).toBeDefined();
-    expect(screen.getByText('Короткий созвон, чтобы обсудить задачу.')).toBeDefined();
+    expect(
+      screen.getByText('Короткий созвон, чтобы обсудить задачу.', { selector: 'p' }),
+    ).toBeDefined();
     expect(screen.getByText('60 мин')).toBeDefined();
 
     expect(screen.getAllByTestId(/^day-/)).toHaveLength(14);
@@ -131,13 +134,25 @@ describe('BookEventPage', () => {
     });
   });
 
-  it('отправляет имя, email и выбранный слот', async () => {
+  it('предзаполняет тему разговора описанием типа встречи', async () => {
+    renderBookEventPage();
+
+    const topic = (await screen.findByLabelText(/^Тема разговора/)) as HTMLTextAreaElement;
+
+    expect(topic.value).toBe('Короткий созвон, чтобы обсудить задачу.');
+    expect(topic.required).toBe(true);
+  });
+
+  it('отправляет имя, email, тему разговора и выбранный слот', async () => {
     renderBookEventPage();
 
     fireEvent.click(await screen.findByRole('button', { name: '09:00' }));
     fireEvent.change(screen.getByLabelText(/^Имя/), { target: { value: 'Анна Петрова' } });
     fireEvent.change(screen.getByLabelText(/^Email/), {
       target: { value: 'anna@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Тема разговора/), {
+      target: { value: 'Обсудить сроки проекта' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Записаться' }));
 
@@ -148,6 +163,7 @@ describe('BookEventPage', () => {
           startsAt: '2026-01-06T06:00:00.000Z',
           guestName: 'Анна Петрова',
           guestEmail: 'anna@example.com',
+          topic: 'Обсудить сроки проекта',
         },
       });
     });
@@ -183,11 +199,17 @@ describe('BookEventPage', () => {
     fireEvent.change(screen.getByLabelText(/^Email/), {
       target: { value: 'anna@example.com' },
     });
+    fireEvent.change(screen.getByLabelText(/^Тема разговора/), {
+      target: { value: 'Обсудить сроки проекта' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Записаться' }));
 
     expect(await screen.findByText('Это время уже занято')).toBeDefined();
     expect((screen.getByLabelText(/^Имя/) as HTMLInputElement).value).toBe('Анна Петрова');
     expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe('anna@example.com');
+    expect((screen.getByLabelText(/^Тема разговора/) as HTMLTextAreaElement).value).toBe(
+      'Обсудить сроки проекта',
+    );
 
     // Выбранный слот сброшен: его мог занять другой гость, поэтому кнопка неактивна.
     expect((screen.getByRole('button', { name: 'Записаться' }) as HTMLButtonElement).disabled).toBe(
