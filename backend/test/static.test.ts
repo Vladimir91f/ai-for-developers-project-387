@@ -46,6 +46,14 @@ test('раздаёт собранный фронтенд и SPA-маршруты
   assert.equal(api.statusCode, 200);
   assert.deepEqual(api.json(), []);
 
+  const apiFetch = await app.inject({
+    method: 'GET',
+    url: '/admin/event-types',
+    headers: { accept: 'text/html', 'sec-fetch-dest': 'empty' },
+  });
+  assert.equal(apiFetch.statusCode, 200);
+  assert.deepEqual(apiFetch.json(), []);
+
   const asset = await app.inject({ method: 'GET', url: '/assets/app.js' });
   assert.equal(asset.statusCode, 200);
   assert.match(asset.body, /console\.log/);

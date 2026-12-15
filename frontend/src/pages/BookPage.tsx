@@ -1,5 +1,4 @@
 import {
-  Alert,
   Button,
   Card,
   Container,
@@ -13,6 +12,7 @@ import {
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { eventTypesList } from '../api/generated';
+import { EmptyState } from '../components/EmptyState';
 import { useLoad } from '../hooks/useLoad';
 
 /** Страница записи: список типов встреч, опубликованных владельцем. */
@@ -33,16 +33,10 @@ export function BookPage() {
 
         {state.status === 'loading' ? <Loader data-testid="event-types-loader" /> : null}
 
-        {state.status === 'error' ? (
-          <Alert color="red" title="Не удалось загрузить типы встреч">
-            Обновите страницу и попробуйте ещё раз.
-          </Alert>
-        ) : null}
-
-        {state.status === 'ready' && state.data.length === 0 ? (
-          <Card withBorder padding="lg" radius="md">
-            <Text c="dimmed">Пока нет типов встреч</Text>
-          </Card>
+        {state.status === 'empty' ||
+        state.status === 'error' ||
+        (state.status === 'ready' && state.data.length === 0) ? (
+          <EmptyState>Пока нет типов встреч</EmptyState>
         ) : null}
 
         {state.status === 'ready' && state.data.length > 0 ? (

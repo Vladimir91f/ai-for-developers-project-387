@@ -15,8 +15,15 @@ export default defineConfig(({ mode }) => {
   // SDK шлёт Accept без text/html, поэтому его запросы уходят на бэкенд.
   const apiProxy = (target: string) => ({
     target,
-    bypass: (req: IncomingMessage) =>
-      req.headers.accept?.includes('text/html') ? '/index.html' : undefined,
+    bypass: (req: IncomingMessage) => {
+      const fetchDest = req.headers['sec-fetch-dest'];
+      const isDocument =
+        typeof fetchDest === 'string'
+          ? fetchDest === 'document'
+          : req.headers.accept?.includes('text/html');
+
+      return isDocument ? '/index.html' : undefined;
+    },
   });
 
   return {
