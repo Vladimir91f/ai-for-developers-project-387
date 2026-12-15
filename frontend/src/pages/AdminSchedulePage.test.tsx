@@ -133,6 +133,27 @@ describe('AdminSchedulePage', () => {
     expect(await screen.findByText('Рабочее время сохранено')).toBeDefined();
   });
 
+  it('показывает запасное сообщение, если сервер вернул ошибку без текста', async () => {
+    vi.mocked(adminScheduleRead).mockResolvedValue({
+      data: { timezone: 'Europe/Moscow', intervals: [weekdaySchedule.intervals[0]] },
+      error: undefined,
+    } as never);
+    vi.mocked(adminScheduleReplace).mockResolvedValue({
+      data: undefined,
+      error: {},
+    } as never);
+
+    renderSchedulePage();
+
+    await screen.findByText('Часовой пояс: Europe/Moscow');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    expect(
+      await screen.findByText('Не удалось сохранить рабочее время. Попробуйте ещё раз.'),
+    ).toBeDefined();
+  });
+
   it('показывает ошибку валидации рядом с полем и сохраняет введённые данные', async () => {
     vi.mocked(adminScheduleRead).mockResolvedValue({
       data: { timezone: 'Europe/Moscow', intervals: [weekdaySchedule.intervals[0]] },

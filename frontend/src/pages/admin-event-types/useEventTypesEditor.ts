@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import type {
-  EventType,
-  EventTypeIdTaken,
-  NotFoundError,
-  ValidationError,
-} from '../../api/generated';
+import { apiErrorMessage } from '../../api/error-message';
+import type { EventType } from '../../api/generated';
 import {
   adminEventTypesCreate,
   adminEventTypesRemove,
   adminEventTypesUpdate,
 } from '../../api/generated';
+
+const saveErrorMessage = 'Не удалось сохранить тип встречи. Попробуйте ещё раз.';
+const deleteErrorMessage = 'Не удалось удалить тип встречи. Попробуйте ещё раз.';
 
 /** Значения формы создания и редактирования типа встречи. */
 export type FormValues = {
@@ -43,15 +42,38 @@ function formFrom(eventType: EventType): FormValues {
 }
 
 /** Переводит тело ошибки контракта в понятное сообщение формы. */
-function formErrorFrom(error: ValidationError | EventTypeIdTaken | NotFoundError): FormError {
-  if (error.code === 'VALIDATION_ERROR' && error.details && error.details.length > 0) {
-    return {
-      message: error.message,
-      details: error.details.map((detail) => `${detail.field}: ${detail.message}`),
-    };
+function formErrorFrom(error: unknown): FormError {
+  const message = apiErrorMessage(error, saveErrorMessage);
+
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'VALIDATION_ERROR' &&
+    'details' in error &&
+    Array.isArray(error.details)
+  ) {
+    const details = error.details.flatMap((detail) => {
+      if (
+        typeof detail === 'object' &&
+        detail !== null &&
+        'field' in detail &&
+        typeof detail.field === 'string' &&
+        'message' in detail &&
+        typeof detail.message === 'string'
+      ) {
+        return [`${detail.field}: ${detail.message}`];
+      }
+
+      return [];
+    });
+
+    if (details.length > 0) {
+      return { message, details };
+    }
   }
 
-  return { message: error.message };
+  return { message };
 }
 
 /**
@@ -116,7 +138,7 @@ export function useEventTypesEditor() {
         ? await adminEventTypesUpdate({ path: { id: editingId }, body })
         : await adminEventTypesCreate({ body: { id: form.id.trim(), ...body } });
 
-      if (result.error) {
+      if (result.error !== undefined) {
         setFormError(formErrorFrom(result.error));
         return;
       }
@@ -142,8 +164,8 @@ export function useEventTypesEditor() {
     try {
       const result = await adminEventTypesRemove({ path: { id: deleteTarget.id } });
 
-      if (result.error) {
-        setDeleteError(result.error.message);
+      if (result.error !== undefined) {
+        setDeleteError(apiErrorMessage(result.error, deleteErrorMessage));
         return;
       }
 

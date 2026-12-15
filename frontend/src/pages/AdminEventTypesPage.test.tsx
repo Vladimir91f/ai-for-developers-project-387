@@ -140,6 +140,30 @@ describe('AdminEventTypesPage', () => {
     expect(screen.getByRole('dialog')).toBeDefined();
   });
 
+  it('показывает запасное сообщение, если сервер вернул ошибку без текста', async () => {
+    vi.mocked(adminEventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
+    vi.mocked(adminEventTypesCreate).mockResolvedValue({
+      data: undefined,
+      error: {},
+    } as never);
+
+    renderAdminPage();
+
+    expect(await screen.findByText('Пока нет типов встреч')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Создать тип встречи' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    await fillForm(dialog);
+    fireEvent.click(dialog.getByRole('button', { name: 'Сохранить' }));
+
+    expect(
+      await dialog.findByText('Не удалось сохранить тип встречи. Попробуйте ещё раз.'),
+    ).toBeDefined();
+    expect(screen.getByRole('dialog')).toBeDefined();
+  });
+
   it('показывает конфликт идентификатора отдельным сообщением', async () => {
     vi.mocked(adminEventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
     vi.mocked(adminEventTypesCreate).mockResolvedValue({
