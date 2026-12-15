@@ -249,6 +249,21 @@ Actions.
 Шаблон pull request с проверками, риском и способом отката лежит в
 `.github/PULL_REQUEST_TEMPLATE.md`, критерии ревью — в `REVIEW.md`.
 
+### Плановый аудит
+
+Воркфлоу `.github/workflows/opencode-audit.yml` запускается по расписанию
+(`17 9 * * 1`, понедельник 09:17 UTC) и вручную через `workflow_dispatch`.
+Он ищет в коде `TODO`, `FIXME` и `HACK`, проверяет доступность приложения по
+`/ping` и пишет итог в одно переиспользуемое audit-log issue, не создавая
+ветки, коммиты и pull request.
+
+Задание выполняется, только если в настройках репозитория задана переменная
+`APP_URL` с адресом приложения. Для этого репозитория задан адрес
+`https://calendar-booking-production-1ce9d9e9.up.railway.app`. Права воркфлоу:
+`contents: read` и `issues: write`, используется `GITHUB_TOKEN` и секрет
+`OPENCODE_API_KEY`. Таймаут job — 15 минут; одновременные запуски ограничены
+группой `opencode-audit` с `cancel-in-progress: false`.
+
 <!-- Добавьте запись asciinema с демонстрацией запуска -->
 
 ---

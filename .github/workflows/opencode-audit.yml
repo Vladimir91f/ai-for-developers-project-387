@@ -1,0 +1,74 @@
+name: opencode-audit
+
+# Еженедельный аудит TODO, FIXME и HACK, а также доступности приложения.
+# Запускается по расписанию и вручную; без переменной APP_URL пропускается,
+# поэтому в форке без настройки задание не выполняется.
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: opencode-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+
+      - name: Install OpenCode
+        timeout-minutes: 2
+        # CLI агента — инструмент раннера, а не зависимость приложения,
+        # поэтому ставится глобально с закреплённой версией, как в уроках.
+        run: npm install --global @opencode/cli@2.5.1 # jactionlint ignore=adhoc-packages
+
+      - name: Collect app health
+        id: app
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+          url="${APP_URL%/}/ping"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
+          status="${status:-000}"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "GET $url -> HTTP $status" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run audit
+        timeout-minutes: 7
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          APP_URL: ${{ vars.APP_URL }}
+          APP_HEALTH_STATUS: ${{ steps.app.outputs.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
+        run: |
+          timeout -k 10s 360s opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash "
+            Проведи плановый аудит репозитория $GITHUB_REPOSITORY.
+            Прочитай AGENTS.md.
+            Найди в коде TODO, FIXME и HACK.
+            Проверь доступность приложения по адресу $APP_URL: проверка /ping вернула HTTP $APP_HEALTH_STATUS.
+            Перед созданием issue найди существующие через gh issue search и gh issue list; не дублируй уже созданные issue и неизменённые находки.
+            Для каждой новой находки укажи доказательство (файл и строку), предлагаемое действие, риск и ссылку на запуск $RUN_URL.
+            Не создавай ветки и pull request, не меняй код и файлы репозитория.
+            Запиши итог аудита, включая результат проверки приложения и отсутствие находок, в одно переиспользуемое audit-log issue; если неизменённый отчёт уже есть, не дублируй его.
+            Используй gh для поиска, создания и комментирования issues.
+          " < /dev/null
