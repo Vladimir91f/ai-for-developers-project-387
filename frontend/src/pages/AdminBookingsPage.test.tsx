@@ -274,6 +274,27 @@ describe('AdminBookingsPage', () => {
     expect(screen.getByRole('cell', { name: 'Анна Петрова' })).toBeDefined();
   });
 
+  it('показывает запасное сообщение, если сервер вернул ошибку отмены без текста', async () => {
+    vi.mocked(adminBookingsList)
+      .mockResolvedValueOnce({ data: bookingList([annaBooking]), error: undefined } as never)
+      .mockResolvedValueOnce({ data: bookingList([annaBooking]), error: undefined } as never);
+    vi.mocked(adminBookingsCancel).mockResolvedValue({
+      data: undefined,
+      error: {},
+    } as never);
+
+    renderBookingsPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Отменить запись: Анна Петрова' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Отменить запись' }));
+
+    expect(await screen.findByText('Не удалось отменить запись')).toBeDefined();
+    expect(screen.getByText('Не удалось отменить запись. Попробуйте ещё раз.')).toBeDefined();
+  });
+
   it('показывает ошибку, когда запись уже отменена, и обновляет список', async () => {
     vi.mocked(adminBookingsList)
       .mockResolvedValueOnce({ data: bookingList([annaBooking]), error: undefined } as never)

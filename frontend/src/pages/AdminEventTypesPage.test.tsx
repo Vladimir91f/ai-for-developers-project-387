@@ -140,6 +140,30 @@ describe('AdminEventTypesPage', () => {
     expect(screen.getByRole('dialog')).toBeDefined();
   });
 
+  it('показывает запасное сообщение, если сервер вернул ошибку без текста', async () => {
+    vi.mocked(adminEventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
+    vi.mocked(adminEventTypesCreate).mockResolvedValue({
+      data: undefined,
+      error: {},
+    } as never);
+
+    renderAdminPage();
+
+    expect(await screen.findByText('Пока нет типов встреч')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Создать тип встречи' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    await fillForm(dialog);
+    fireEvent.click(dialog.getByRole('button', { name: 'Сохранить' }));
+
+    expect(
+      await dialog.findByText('Не удалось сохранить тип встречи. Попробуйте ещё раз.'),
+    ).toBeDefined();
+    expect(screen.getByRole('dialog')).toBeDefined();
+  });
+
   it('показывает конфликт идентификатора отдельным сообщением', async () => {
     vi.mocked(adminEventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
     vi.mocked(adminEventTypesCreate).mockResolvedValue({
@@ -233,6 +257,32 @@ describe('AdminEventTypesPage', () => {
 
     expect(await dialog.findByText('Проверьте данные формы.')).toBeDefined();
     expect(dialog.getByText('durationMinutes: Значение должно быть не больше 480.')).toBeDefined();
+    expect(screen.getByRole('dialog')).toBeDefined();
+  });
+
+  it('показывает запасное сообщение, если ошибка удаления без текста', async () => {
+    vi.mocked(adminEventTypesList).mockResolvedValue({
+      data: [introCall],
+      error: undefined,
+    } as never);
+    vi.mocked(adminEventTypesRemove).mockResolvedValue({
+      data: undefined,
+      error: {},
+    } as never);
+
+    renderAdminPage();
+
+    expect(await screen.findByRole('cell', { name: 'Знакомство' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Удалить' }));
+
+    expect(
+      await dialog.findByText('Не удалось удалить тип встречи. Попробуйте ещё раз.'),
+    ).toBeDefined();
     expect(screen.getByRole('dialog')).toBeDefined();
   });
 

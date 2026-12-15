@@ -11,7 +11,8 @@ import {
   Title,
 } from '@mantine/core';
 import { useCallback, useRef, useState } from 'react';
-import type { ValidationError, WorkingInterval } from '../api/generated';
+import { apiErrorMessage } from '../api/error-message';
+import type { WorkingInterval } from '../api/generated';
 import { adminScheduleRead, adminScheduleReplace } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
 import { EmptyState } from '../components/EmptyState';
@@ -66,16 +67,35 @@ function parseIntervalField(field: string): { index: number; property: RowField 
 }
 
 /** Раскладывает детали ошибки контракта по строкам формы. */
-function formErrorsFrom(error: ValidationError, rows: readonly ScheduleRow[]): FormErrors {
+function formErrorsFrom(error: unknown, rows: readonly ScheduleRow[]): FormErrors {
+  const fallback = 'Не удалось сохранить рабочее время. Попробуйте ещё раз.';
   const global: string[] = [];
   const rowsErrors: Record<number, RowErrors> = {};
-  const details = error.details ?? [];
+  const details =
+    typeof error === 'object' &&
+    error !== null &&
+    'details' in error &&
+    Array.isArray(error.details)
+      ? error.details
+      : [];
 
   if (details.length === 0) {
-    return { global: [error.message], rows: {} };
+    return { global: [apiErrorMessage(error, fallback)], rows: {} };
   }
 
   for (const detail of details) {
+    if (
+      typeof detail !== 'object' ||
+      detail === null ||
+      !('field' in detail) ||
+      typeof detail.field !== 'string' ||
+      !('message' in detail) ||
+      typeof detail.message !== 'string' ||
+      detail.message.trim() === ''
+    ) {
+      continue;
+    }
+
     const parsed = parseIntervalField(detail.field);
     const row = parsed ? rows[parsed.index] : undefined;
 
@@ -87,6 +107,10 @@ function formErrorsFrom(error: ValidationError, rows: readonly ScheduleRow[]): F
     const rowErrors = rowsErrors[row.key] ?? {};
     rowErrors[parsed.property] = detail.message;
     rowsErrors[row.key] = rowErrors;
+  }
+
+  if (global.length === 0 && Object.keys(rowsErrors).length === 0) {
+    global.push(apiErrorMessage(error, fallback));
   }
 
   return { global, rows: rowsErrors };
@@ -168,7 +192,7 @@ export function AdminSchedulePage() {
         body: { intervals: rows.map(toRequestInterval) },
       });
 
-      if (result.error) {
+      if (result.error !== undefined) {
         setErrors(formErrorsFrom(result.error, rows));
         return;
       }
