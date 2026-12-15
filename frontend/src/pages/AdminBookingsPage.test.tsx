@@ -155,6 +155,30 @@ describe('AdminBookingsPage', () => {
     expect(secondDay.queryByRole('cell', { name: 'Анна Петрова' })).toBeNull();
   });
 
+  it('выводит дни и записи внутри дня в хронологическом порядке', async () => {
+    vi.mocked(adminBookingsList).mockResolvedValue({
+      data: bookingList([mariaBooking, ivanBooking, annaBooking]),
+      error: undefined,
+    } as never);
+
+    renderBookingsPage();
+
+    const firstDay = within(await screen.findByRole('table', { name: '5 января, понедельник' }));
+    const secondDay = within(screen.getByRole('table', { name: '6 января, вторник' }));
+
+    expect(screen.getAllByRole('table').map((table) => table.getAttribute('aria-label'))).toEqual([
+      '5 января, понедельник',
+      '6 января, вторник',
+    ]);
+    expect(
+      firstDay
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0]?.textContent),
+    ).toEqual(['Анна Петрова', 'Иван Петров']);
+    expect(secondDay.getByRole('cell', { name: 'Мария Смирнова' })).toBeDefined();
+  });
+
   it('отменяет запись только после подтверждения и убирает её из списка', async () => {
     vi.mocked(adminBookingsList)
       .mockResolvedValueOnce({ data: bookingList([annaBooking]), error: undefined } as never)
@@ -182,6 +206,41 @@ describe('AdminBookingsPage', () => {
     });
 
     expect(await screen.findByText('Предстоящих записей нет')).toBeDefined();
+  });
+
+  it('убирает опустевший день после отмены и оставляет остальные дни', async () => {
+    vi.mocked(adminBookingsList)
+      .mockResolvedValueOnce({
+        data: bookingList([annaBooking, mariaBooking]),
+        error: undefined,
+      } as never)
+      .mockResolvedValueOnce({ data: bookingList([mariaBooking]), error: undefined } as never);
+    vi.mocked(adminBookingsCancel).mockResolvedValue({
+      data: { ...annaBooking, status: 'cancelled' },
+      error: undefined,
+    } as never);
+
+    renderBookingsPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Отменить запись: Анна Петрова' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    // Подтверждение показывает полные дату и время записи в поясе владельца.
+    expect(dialog.getByText(/пн, 5 января, 09:00/)).toBeDefined();
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Отменить запись' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { level: 2, name: '5 января, понедельник' })).toBeNull();
+    });
+
+    expect(screen.getByRole('heading', { level: 2, name: '6 января, вторник' })).toBeDefined();
+    expect(screen.queryByRole('table', { name: '5 января, понедельник' })).toBeNull();
+
+    const remainingDay = within(screen.getByRole('table', { name: '6 января, вторник' }));
+
+    expect(remainingDay.getByRole('cell', { name: 'Мария Смирнова' })).toBeDefined();
   });
 
   it('закрывает подтверждение без отмены записи', async () => {

@@ -24,11 +24,14 @@ type BookingDay = {
   bookings: Booking[];
 };
 
-/** Группирует уже отсортированные записи по календарным дням в поясе владельца. */
+/** Группирует записи по календарным дням в поясе владельца в хронологическом порядке. */
 function groupBookingsByDay(bookings: Booking[], timezone: string): BookingDay[] {
   const days = new Map<string, BookingDay>();
+  const chronological = [...bookings].sort(
+    (first, second) => Date.parse(first.startsAt) - Date.parse(second.startsAt),
+  );
 
-  for (const booking of bookings) {
+  for (const booking of chronological) {
     const key = formatDayKey(booking.startsAt, timezone);
     let day = days.get(key);
 
