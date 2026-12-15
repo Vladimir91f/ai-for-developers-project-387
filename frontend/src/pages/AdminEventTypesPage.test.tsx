@@ -260,6 +260,32 @@ describe('AdminEventTypesPage', () => {
     expect(screen.getByRole('dialog')).toBeDefined();
   });
 
+  it('показывает запасное сообщение, если ошибка удаления без текста', async () => {
+    vi.mocked(adminEventTypesList).mockResolvedValue({
+      data: [introCall],
+      error: undefined,
+    } as never);
+    vi.mocked(adminEventTypesRemove).mockResolvedValue({
+      data: undefined,
+      error: {},
+    } as never);
+
+    renderAdminPage();
+
+    expect(await screen.findByRole('cell', { name: 'Знакомство' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Удалить' }));
+
+    expect(
+      await dialog.findByText('Не удалось удалить тип встречи. Попробуйте ещё раз.'),
+    ).toBeDefined();
+    expect(screen.getByRole('dialog')).toBeDefined();
+  });
+
   it('удаляет тип встречи только после подтверждения', async () => {
     vi.mocked(adminEventTypesList)
       .mockResolvedValueOnce({ data: [introCall], error: undefined } as never)

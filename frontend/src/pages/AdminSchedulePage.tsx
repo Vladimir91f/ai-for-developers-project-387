@@ -90,7 +90,8 @@ function formErrorsFrom(error: unknown, rows: readonly ScheduleRow[]): FormError
       !('field' in detail) ||
       typeof detail.field !== 'string' ||
       !('message' in detail) ||
-      typeof detail.message !== 'string'
+      typeof detail.message !== 'string' ||
+      detail.message.trim() === ''
     ) {
       continue;
     }
