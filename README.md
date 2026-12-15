@@ -176,6 +176,31 @@ CI вызывает `mise run check` в `.github/workflows/quality.yml`; уяз�
 сканируются отдельно по расписанию (`.github/workflows/security.yml`).
 Правила для агентов — `AGENTS.md`.
 
+## Агент OpenCode в GitHub Actions
+
+В репозитории настроен агент OpenCode для работы в issue и pull request.
+Запуск — комментарий с `/oc` или `/opencode`:
+
+```bash
+/oc explain this issue
+```
+
+Воркфлоу `.github/workflows/opencode.yml` отвечает на `issue_comment` и
+`pull_request_review_comment`. Вызывать агента может только владелец
+репозитория (`github.repository_owner`). Для работы нужны секреты
+`OPENCODE_API_KEY` и `AGENT_GITHUB_TOKEN`: комментарии агент публикует через
+`GITHUB_TOKEN`, а ветку и pull request отправляет через `AGENT_GITHUB_TOKEN`.
+
+Воркфлоу ставит закреплённую версию `@opencode/cli@2.5.1` и запускает
+`opencode run --standalone --auto --archived` с моделью
+`opencode/deepseek-v4.1-flash`. Агент читает `AGENTS.md`, выполняет задачу из
+комментария и отвечает в том же issue или pull request. Для изменений кода он
+создаёт ветку и открывает pull request; в pull request коммитит в его ветку.
+Файл `opencode.json` запрещает агенту доступ к файлам за пределами репозитория.
+
+Результат запуска виден в комментариях к issue или pull request и на вкладке
+Actions.
+
 <!-- Добавьте запись asciinema с демонстрацией запуска -->
 
 ---
