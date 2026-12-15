@@ -171,6 +171,7 @@ describe('AdminBookingsPage', () => {
     const dialog = within(await screen.findByRole('dialog'));
 
     expect(dialog.getByText(/Анна Петрова/)).toBeDefined();
+    expect(dialog.getByText(/пн, 5 января, 09:00/)).toBeDefined();
 
     // До подтверждения запрос не отправляется.
     expect(adminBookingsCancel).not.toHaveBeenCalled();
@@ -182,6 +183,44 @@ describe('AdminBookingsPage', () => {
     });
 
     expect(await screen.findByText('Предстоящих записей нет')).toBeDefined();
+  });
+
+  it('убирает опустевший день после отмены записи', async () => {
+    vi.mocked(adminBookingsList)
+      .mockResolvedValueOnce({
+        data: bookingList([annaBooking, mariaBooking]),
+        error: undefined,
+      } as never)
+      .mockResolvedValueOnce({ data: bookingList([mariaBooking]), error: undefined } as never);
+    vi.mocked(adminBookingsCancel).mockResolvedValue({
+      data: { ...annaBooking, status: 'cancelled' },
+      error: undefined,
+    } as never);
+
+    renderBookingsPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Отменить запись: Анна Петрова' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Отменить запись' }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { level: 2, name: '5 января, понедельник' }),
+      ).toBeNull();
+    });
+
+    expect(screen.queryByRole('table', { name: '5 января, понедельник' })).toBeNull();
+    expect(
+      screen.getByRole('heading', { level: 2, name: '6 января, вторник' }),
+    ).toBeDefined();
+
+    const secondDay = within(screen.getByRole('table', { name: '6 января, вторник' }));
+
+    expect(secondDay.getByRole('cell', { name: 'Мария Смирнова' })).toBeDefined();
+    expect(screen.queryByRole('cell', { name: 'Анна Петрова' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Предстоящие записи' })).toBeDefined();
   });
 
   it('закрывает подтверждение без отмены записи', async () => {
