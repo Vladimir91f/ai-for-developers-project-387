@@ -100,8 +100,24 @@ jobs:
             Используй gh для поиска, создания и комментирования issues.
             В финальном ответе выведи исходный отчёт аудита в Markdown.
           " < /dev/null | tee "$RUNNER_TEMP/opencode-audit.jsonl" > /dev/null
-          jq -sr 'map(select(.type == "text") | .part.text) | last // empty' "$RUNNER_TEMP/opencode-audit.jsonl" > "$RUNNER_TEMP/audit-report.md"
-          test -s "$RUNNER_TEMP/audit-report.md"
+
+      - name: Extract audit report
+        if: always()
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/audit-report.md"
+          if [ -s "$RUNNER_TEMP/opencode-audit.jsonl" ]; then
+            jq -sr 'map(select(.type == "text") | .part.text) | last // empty' "$RUNNER_TEMP/opencode-audit.jsonl" > "$report" || true
+          fi
+          if [ ! -s "$report" ]; then
+            {
+              echo "# Аудит: исходный отчёт не получен"
+              echo ""
+              echo "- Запуск: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              echo "- SHA: $GITHUB_SHA"
+              echo "- Причина: opencode завершился с ошибкой или не вернул текст отчёта"
+            } > "$report"
+          fi
 
       - name: Upload audit report
         if: always()
