@@ -39,13 +39,14 @@ function groupBookingsByDay(bookings: Booking[], timezone: string): BookingDay[]
     if (!day) {
       day = {
         key,
-        label: formatDayHeading(booking.startsAt, timezone),
+        label: '',
         bookings: [],
       };
       days.set(key, day);
     }
 
     day.bookings.push(booking);
+    day.label = formatDayHeading(booking.startsAt, timezone, day.bookings.length);
   }
 
   return [...days.values()];

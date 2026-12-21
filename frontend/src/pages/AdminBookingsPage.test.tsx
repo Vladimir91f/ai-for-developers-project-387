@@ -144,9 +144,7 @@ describe('AdminBookingsPage', () => {
       }),
     ).toBeDefined();
 
-    const table = within(
-      screen.getByRole('table', { name: '5 января, понедельник · 2 записи' }),
-    );
+    const table = within(screen.getByRole('table', { name: '5 января, понедельник · 2 записи' }));
 
     expect(table.getByRole('cell', { name: 'Анна Петрова' })).toBeDefined();
     expect(table.getByRole('cell', { name: 'anna@example.com' })).toBeDefined();
