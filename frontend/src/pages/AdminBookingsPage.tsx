@@ -19,6 +19,12 @@ import { EmptyState } from '../components/EmptyState';
 import { formatDayAndTime, formatDayHeading, formatDayKey } from '../formatting/time';
 import { useLoad } from '../hooks/useLoad';
 
+type BookingGroup = {
+  key: string;
+  startsAt: string;
+  bookings: Booking[];
+};
+
 type BookingDay = {
   key: string;
   label: string;
@@ -27,7 +33,7 @@ type BookingDay = {
 
 /** Группирует записи по календарным дням в поясе владельца в хронологическом порядке. */
 function groupBookingsByDay(bookings: Booking[], timezone: string): BookingDay[] {
-  const days = new Map<string, BookingDay>();
+  const days = new Map<string, BookingGroup>();
   const chronological = [...bookings].sort(
     (first, second) => Date.parse(first.startsAt) - Date.parse(second.startsAt),
   );
@@ -39,17 +45,20 @@ function groupBookingsByDay(bookings: Booking[], timezone: string): BookingDay[]
     if (!day) {
       day = {
         key,
-        label: '',
+        startsAt: booking.startsAt,
         bookings: [],
       };
       days.set(key, day);
     }
 
     day.bookings.push(booking);
-    day.label = formatDayHeading(booking.startsAt, timezone, day.bookings.length);
   }
 
-  return [...days.values()];
+  return [...days.values()].map((day) => ({
+    key: day.key,
+    label: formatDayHeading(day.startsAt, timezone, day.bookings.length),
+    bookings: day.bookings,
+  }));
 }
 
 /** Админский экран предстоящих записей: список всех типов и отмена с подтверждением. */
