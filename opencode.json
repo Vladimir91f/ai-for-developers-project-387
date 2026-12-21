@@ -5,6 +5,11 @@
       "action": "external_directory",
       "resource": "*",
       "effect": "deny"
+    },
+    {
+      "action": "~/.agents/skills/*",
+      "resource": "*",
+      "effect": "allow"
     }
   ],
   "mcp": {
