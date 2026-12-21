@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/Vladimir91f/ai-for-developers-project-387/compare/v0.2.1...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* **audit:** save raw report and create finding issues ([c17b95d](https://github.com/Vladimir91f/ai-for-developers-project-387/commit/c17b95dc0d6289732582eab11041e86d3026e643))
+* **audit:** сохранять исходный отчёт и создавать issue по находке ([16e8d5c](https://github.com/Vladimir91f/ai-for-developers-project-387/commit/16e8d5c1ffa738c6850c9e5792ec7830d8d9347e))
+
+
+### Bug Fixes
+
+* **audit:** always save report artifact on failure ([5f772d5](https://github.com/Vladimir91f/ai-for-developers-project-387/commit/5f772d52f49bb322318719a23fedecd85a41ae3b))
+* **audit:** satisfy shellcheck in audit workflow ([15f2f8e](https://github.com/Vladimir91f/ai-for-developers-project-387/commit/15f2f8ed401531bc7df42c2002c7b1773a881158))
+* **audit:** validate training input and harden deduplication ([034265f](https://github.com/Vladimir91f/ai-for-developers-project-387/commit/034265f8128b4fa6e1bbe79bc81f0709abdf7d24))
+
 ## [0.2.1](https://github.com/Vladimir91f/ai-for-developers-project-387/compare/v0.2.0...v0.2.1) (2026-12-21)
 
 
