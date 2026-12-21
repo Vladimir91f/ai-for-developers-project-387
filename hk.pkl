@@ -75,8 +75,10 @@ local deep = new Mapping<String, Step> {
   ["typecheck-backend"] {
     check = "npm --prefix backend run typecheck"
   }
+  // Генерация контракта уже выполнена задачей mise run check до hk;
+  // повторный generate здесь гоняется с параллельным typecheck-backend.
   ["test-backend"] {
-    check = "npm --prefix backend test"
+    check = "npm --prefix backend run test:unit"
   }
   ["test-frontend"] {
     check = "npm --prefix frontend test"
