@@ -1,5 +1,7 @@
 name: opencode
 
+run-name: opencode #${{ github.event.issue.number || github.event.pull_request.number }}
+
 # Агент отвечает на команды /oc и /opencode в issue и pull request.
 # В публичном репозитории агента может вызывать только владелец репозитория,
 # остальные комментарии завершают задание до шага с секретами.
@@ -29,32 +31,95 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
       issues: write
       pull-requests: write
     steps:
+      - name: Check agent run limit
+        id: limit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
+          MAX_AGENT_RUNS: ${{ vars.MAX_AGENT_RUNS || '3' }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/opencode.yml/runs?per_page=100" \
+            | jq -s \
+              --arg marker "opencode #$NUMBER" \
+              --arg title "$TITLE" \
+              --argjson current "$GITHUB_RUN_ID" \
+              --argjson attempt "$RUN_ATTEMPT" '
+                ([.[] | .workflow_runs[]
+                  | select(.id != $current)
+                  | select(.conclusion != "skipped")
+                  | select(.display_title == $marker or .display_title == $title)
+                  | (.run_attempt // 1)] | add // 0) + ($attempt - 1)')
+          echo "Previous agent run attempts for #$NUMBER: $count (limit: $MAX_AGENT_RUNS)"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" -ge "$MAX_AGENT_RUNS" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Ветку и PR агент отправляет токеном из AGENT_GITHUB_TOKEN, поэтому на
       # его PR запускаются CI и авторевью.
       - name: Checkout repository
+        if: steps.limit.outputs.skip != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.AGENT_GITHUB_TOKEN }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.limit.outputs.skip != 'true'
         with:
           node-version: 24.x
 
       - name: Install OpenCode
+        if: steps.limit.outputs.skip != 'true'
         timeout-minutes: 2
         # CLI агента это инструмент раннера, а не зависимость приложения,
         # поэтому он ставится глобально с закреплённой версией, как в уроках.
         run: npm install --global @opencode/cli@2.5.1 # jactionlint ignore=adhoc-packages
 
       - name: Configure git author
+        if: steps.limit.outputs.skip != 'true'
         run: |
           git config --global user.name "opencode-agent"
           git config --global user.email "opencode-agent@users.noreply.github.com"
 
+      - name: Publish refusal
+        if: steps.limit.outputs.skip == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          MAX_AGENT_RUNS: ${{ vars.MAX_AGENT_RUNS || '3' }}
+          PREVIOUS_RUNS: ${{ steps.limit.outputs.count }}
+        run: |
+          set -euo pipefail
+          pr_sha=$(gh pr view "$NUMBER" --json headRefOid --jq .headRefOid 2>/dev/null || true)
+          sha="${pr_sha:-$GITHUB_SHA}"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          reason="Лимит команд агента исчерпан: $PREVIOUS_RUNS из $MAX_AGENT_RUNS (учитываются общий и построчный комментарии и повторные запуски)"
+          {
+            echo "### Лимит команд агента исчерпан"
+            echo ""
+            echo "- **Причина:** $reason"
+            echo "- **SHA:** \`$sha\`"
+            echo "- **Лог:** $run_url"
+          } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "Лимит команд агента исчерпан."
+            echo ""
+            echo "- **Причина:** $reason"
+            echo "- **SHA:** \`$sha\`"
+            echo "- **Лог:** $run_url"
+          } | gh issue comment "$NUMBER" --body-file -
+
       - name: Run OpenCode
+        if: steps.limit.outputs.skip != 'true'
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           # Комментарии идут через GITHUB_TOKEN: события от него не запускают
