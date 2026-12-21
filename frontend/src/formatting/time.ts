@@ -31,8 +31,25 @@ export function formatDayKey(instant: string, timeZone: string): string {
   return `${value('year')}-${value('month')}-${value('day')}`;
 }
 
-/** Заголовок календарного дня в часовом поясе владельца: `5 января, понедельник`. */
-export function formatDayHeading(instant: string, timeZone: string): string {
+const bookingCountRules = new Intl.PluralRules('ru-RU');
+
+/** Количество записей с русским склонением слова «запись». */
+function formatBookingCount(count: number): string {
+  const form = bookingCountRules.select(count);
+
+  if (form === 'one') {
+    return `${count} запись`;
+  }
+
+  if (form === 'few') {
+    return `${count} записи`;
+  }
+
+  return `${count} записей`;
+}
+
+/** Заголовок дня со счётчиком: `5 января, понедельник · 2 записи`. */
+export function formatDayHeading(instant: string, timeZone: string, count: number): string {
   const parts = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
     month: 'long',
@@ -43,7 +60,7 @@ export function formatDayHeading(instant: string, timeZone: string): string {
   const value = (type: 'day' | 'month' | 'weekday'): string =>
     parts.find((part) => part.type === type)?.value ?? '';
 
-  return `${value('day')} ${value('month')}, ${value('weekday')}`;
+  return `${value('day')} ${value('month')}, ${value('weekday')} · ${formatBookingCount(count)}`;
 }
 
 /** День недели, дата и время в часовом поясе владельца. */
