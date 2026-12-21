@@ -63,6 +63,30 @@ function bookingList(bookings: Booking[]): BookingList {
   return { timezone: 'Europe/Moscow', bookings };
 }
 
+function makeBooking(id: string, day: number, index = 0): Booking {
+  const startsAt = new Date(Date.UTC(2026, 0, day, 6, index * 30)).toISOString();
+
+  return {
+    id,
+    eventTypeId: index % 2 === 0 ? 'intro-call' : 'deep-dive',
+    eventTypeTitle: index % 2 === 0 ? 'Знакомство' : 'Разбор задачи',
+    topic: `Тема ${id}`,
+    durationMinutes: 60,
+    startsAt,
+    endsAt: new Date(Date.parse(startsAt) + 60 * 60 * 1000).toISOString(),
+    guestName: `Гость ${id}`,
+    guestEmail: `${id}@example.com`,
+    status: 'active',
+    createdAt: '2026-01-04T09:00:00.000Z',
+  };
+}
+
+function bookingsForDay(day: number, count: number): Booking[] {
+  return Array.from({ length: count }, (_, index) =>
+    makeBooking(`day-${day}-${index}`, day, index),
+  );
+}
+
 function renderBookingsPage() {
   return render(
     <MantineProvider>
@@ -116,11 +140,13 @@ describe('AdminBookingsPage', () => {
     expect(
       await screen.findByRole('heading', {
         level: 2,
-        name: '5 января, понедельник',
+        name: '5 января, понедельник · 2 записи',
       }),
     ).toBeDefined();
 
-    const table = within(screen.getByRole('table', { name: '5 января, понедельник' }));
+    const table = within(
+      screen.getByRole('table', { name: '5 января, понедельник · 2 записи' }),
+    );
 
     expect(table.getByRole('cell', { name: 'Анна Петрова' })).toBeDefined();
     expect(table.getByRole('cell', { name: 'anna@example.com' })).toBeDefined();
@@ -146,18 +172,20 @@ describe('AdminBookingsPage', () => {
     expect(
       await screen.findByRole('heading', {
         level: 2,
-        name: '5 января, понедельник',
+        name: '5 января, понедельник · 2 записи',
       }),
     ).toBeDefined();
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: '6 января, вторник',
+        name: '6 января, вторник · 1 запись',
       }),
     ).toBeDefined();
 
-    const firstDay = within(screen.getByRole('table', { name: '5 января, понедельник' }));
-    const secondDay = within(screen.getByRole('table', { name: '6 января, вторник' }));
+    const firstDay = within(
+      screen.getByRole('table', { name: '5 января, понедельник · 2 записи' }),
+    );
+    const secondDay = within(screen.getByRole('table', { name: '6 января, вторник · 1 запись' }));
 
     expect(firstDay.getByRole('cell', { name: 'Анна Петрова' })).toBeDefined();
     expect(firstDay.getByRole('cell', { name: 'Иван Петров' })).toBeDefined();
@@ -176,12 +204,14 @@ describe('AdminBookingsPage', () => {
 
     renderBookingsPage();
 
-    const firstDay = within(await screen.findByRole('table', { name: '5 января, понедельник' }));
-    const secondDay = within(screen.getByRole('table', { name: '6 января, вторник' }));
+    const firstDay = within(
+      await screen.findByRole('table', { name: '5 января, понедельник · 2 записи' }),
+    );
+    const secondDay = within(screen.getByRole('table', { name: '6 января, вторник · 1 запись' }));
 
     expect(screen.getAllByRole('table').map((table) => table.getAttribute('aria-label'))).toEqual([
-      '5 января, понедельник',
-      '6 января, вторник',
+      '5 января, понедельник · 2 записи',
+      '6 января, вторник · 1 запись',
     ]);
     expect(
       firstDay
@@ -245,15 +275,96 @@ describe('AdminBookingsPage', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Отменить запись' }));
 
     await waitFor(() => {
-      expect(screen.queryByRole('heading', { level: 2, name: '5 января, понедельник' })).toBeNull();
+      expect(
+        screen.queryByRole('heading', { level: 2, name: '5 января, понедельник · 1 запись' }),
+      ).toBeNull();
     });
 
-    expect(screen.getByRole('heading', { level: 2, name: '6 января, вторник' })).toBeDefined();
-    expect(screen.queryByRole('table', { name: '5 января, понедельник' })).toBeNull();
+    expect(
+      screen.getByRole('heading', { level: 2, name: '6 января, вторник · 1 запись' }),
+    ).toBeDefined();
+    expect(screen.queryByRole('table', { name: '5 января, понедельник · 1 запись' })).toBeNull();
 
-    const remainingDay = within(screen.getByRole('table', { name: '6 января, вторник' }));
+    const remainingDay = within(
+      screen.getByRole('table', { name: '6 января, вторник · 1 запись' }),
+    );
 
     expect(remainingDay.getByRole('cell', { name: 'Мария Смирнова' })).toBeDefined();
+  });
+
+  it('обновляет счётчик и склонение после отмены одной из нескольких записей дня', async () => {
+    vi.mocked(adminBookingsList)
+      .mockResolvedValueOnce({
+        data: bookingList([annaBooking, ivanBooking, mariaBooking]),
+        error: undefined,
+      } as never)
+      .mockResolvedValueOnce({
+        data: bookingList([ivanBooking, mariaBooking]),
+        error: undefined,
+      } as never);
+    vi.mocked(adminBookingsCancel).mockResolvedValue({
+      data: { ...annaBooking, status: 'cancelled' },
+      error: undefined,
+    } as never);
+
+    renderBookingsPage();
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: '5 января, понедельник · 2 записи',
+      }),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Отменить запись: Анна Петрова' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Отменить запись' }));
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: '5 января, понедельник · 1 запись',
+      }),
+    ).toBeDefined();
+    expect(screen.getByRole('table', { name: '5 января, понедельник · 1 запись' })).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 2, name: '6 января, вторник · 1 запись' }),
+    ).toBeDefined();
+    expect(screen.getByRole('table', { name: '6 января, вторник · 1 запись' })).toBeDefined();
+    expect(screen.queryByRole('cell', { name: 'Анна Петрова' })).toBeNull();
+    expect(screen.getByRole('cell', { name: 'Иван Петров' })).toBeDefined();
+  });
+
+  it('показывает счётчик записей с правильным русским склонением', async () => {
+    vi.mocked(adminBookingsList).mockResolvedValue({
+      data: bookingList([
+        ...bookingsForDay(5, 1),
+        ...bookingsForDay(6, 2),
+        ...bookingsForDay(7, 5),
+        ...bookingsForDay(8, 11),
+        ...bookingsForDay(9, 21),
+        ...bookingsForDay(10, 22),
+      ]),
+      error: undefined,
+    } as never);
+
+    renderBookingsPage();
+
+    const expectedHeadings = [
+      '5 января, понедельник · 1 запись',
+      '6 января, вторник · 2 записи',
+      '7 января, среда · 5 записей',
+      '8 января, четверг · 11 записей',
+      '9 января, пятница · 21 запись',
+      '10 января, суббота · 22 записи',
+    ];
+
+    for (const heading of expectedHeadings) {
+      expect(await screen.findByRole('heading', { level: 2, name: heading })).toBeDefined();
+      expect(screen.getByRole('table', { name: heading })).toBeDefined();
+    }
   });
 
   it('закрывает подтверждение без отмены записи', async () => {
