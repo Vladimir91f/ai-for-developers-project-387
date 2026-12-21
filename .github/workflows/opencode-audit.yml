@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "17 9 * * 1"
   workflow_dispatch:
+    inputs:
+      training_finding:
+        description: "Явно помеченная учебная находка для демонстрации отдельного issue"
+        required: false
+        default: ""
 
 permissions: {}
 
@@ -58,10 +63,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
           APP_URL: ${{ vars.APP_URL }}
           APP_HEALTH_STATUS: ${{ steps.app.outputs.status }}
+          TRAINING_FINDING: ${{ github.event.inputs.training_finding }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
         run: |
-          timeout -k 10s 360s opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash "
+          set -euo pipefail
+          timeout -k 10s 360s opencode run --standalone --auto --archived --format json --model opencode/deepseek-v4.1-flash "
             Проведи плановый аудит репозитория $GITHUB_REPOSITORY.
             Прочитай AGENTS.md.
             Найди в коде TODO, FIXME и HACK.
@@ -70,8 +77,23 @@ jobs:
             Проверяй, не является ли находка повторным появлением ранее исправленной проблемы: ищи прежнюю задачу и исправляющий PR через gh issue list, gh pr list и gh search.
             Если находка повторяет ранее исправленную проблему, укажи прежнюю задачу, исправляющий PR, что проблема вернулась, и свяжи находку с ними ссылками.
             Для каждой новой находки укажи доказательство (файл и строку), предлагаемое действие, риск и ссылку на запуск $RUN_URL.
+            Для каждой новой находки создай отдельное issue через gh issue create: укажи доказательство (файл и строку), предлагаемое действие, риск, ссылку на запуск $RUN_URL и ссылку на audit-log issue. Не ограничивайся записью в audit-log.
+            Если параметр TRAINING_FINDING не пуст ($TRAINING_FINDING), это явно помеченная учебная находка: создай по ней отдельное issue с заголовком «Учебная находка аудита: ...» и пометкой в теле «УЧЕБНАЯ НАХОДКА, не технический долг, создано для демонстрации». Не выдавай её за реальный дефект и при повторном запуске с тем же значением не создавай дубликат issue. Если TRAINING_FINDING пуст, учебную находку не создавай.
             Отсутствие данных, например недоступность приложения (HTTP $APP_HEALTH_STATUS не 2xx), обозначай отдельно как отсутствие данных: оно не подтверждает, что дефект исправлен. Не делай вывод, что проблема отсутствует или исправлена, если данных нет.
             Не создавай ветки и pull request, не меняй код и файлы репозитория.
-            Запиши итог аудита, включая результат проверки приложения и отсутствие находок, в одно переиспользуемое audit-log issue; если неизменённый отчёт уже есть, не дублируй его.
+            Найди переиспользуемое audit-log issue через gh issue list и gh issue search и запиши в него итог аудита, включая результат проверки приложения и отсутствие находок; если неизменённый отчёт уже есть, не дублируй его.
             Используй gh для поиска, создания и комментирования issues.
-          " < /dev/null
+            В финальном ответе выведи исходный отчёт аудита в Markdown.
+          " < /dev/null | tee "$RUNNER_TEMP/opencode-audit.jsonl" > /dev/null
+          jq -sr 'map(select(.type == "text") | .part.text) | last // empty' "$RUNNER_TEMP/opencode-audit.jsonl" > "$RUNNER_TEMP/audit-report.md"
+          test -s "$RUNNER_TEMP/audit-report.md"
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opencode-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/opencode-audit.jsonl
+            ${{ runner.temp }}/audit-report.md
+          if-no-files-found: warn
