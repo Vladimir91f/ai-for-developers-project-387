@@ -268,6 +268,20 @@ Actions.
 `OPENCODE_API_KEY`. Таймаут job — 15 минут; одновременные запуски ограничены
 группой `opencode-audit` с `cancel-in-progress: false`.
 
+### Релизы
+
+Воркфлоу `.github/workflows/release-please.yml` запускается на push в `main` и
+поддерживает release pull request через
+[release-please](https://github.com/googleapis/release-please):
+версия в корневом `package.json` и `CHANGELOG.md` обновляются по Conventional
+Commits. После мержа release pull request создаётся git-тег и GitHub Release.
+Конфигурация — `release-please-config.json` и `.release-please-manifest.json`;
+первый релиз считается от коммита `bootstrap-sha`, до версии 1.0.0 ломающие
+изменения повышают minor. Воркфлоу использует секрет `AGENT_GITHUB_TOKEN`, чтобы
+события release pull request запускали проверки и авторевью; права job —
+`contents: write`, `issues: write`, `pull-requests: write`, действие закреплено
+на коммите `v5.0.4`.
+
 <!-- Добавьте запись asciinema с демонстрацией запуска -->
 
 ---
