@@ -1,0 +1,4 @@
+# CHANGELOG.md генерируется release-please: короткие хеши коммитов
+# могут выглядеть как опечатки, поэтому файл исключён из проверки.
+[files]
+extend-exclude = ["CHANGELOG.md"]

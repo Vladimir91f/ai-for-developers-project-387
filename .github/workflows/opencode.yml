@@ -99,10 +99,10 @@ jobs:
           PREVIOUS_RUNS: ${{ steps.limit.outputs.count }}
         run: |
           set -euo pipefail
-          pr_sha=$(gh pr view "$NUMBER" --json headRefOid --jq .headRefOid 2>/dev/null || true)
+          pr_sha=$(gh pr view "$NUMBER" -R "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid 2>/dev/null || true)
           sha="${pr_sha:-$GITHUB_SHA}"
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          reason="Лимит команд агента исчерпан: $PREVIOUS_RUNS из $MAX_AGENT_RUNS (учитываются общий и построчный комментарии и повторные запуски)"
+          reason="Лимит команд агента исчерпан: $PREVIOUS_RUNS попыток при лимите $MAX_AGENT_RUNS (учитываются общий и построчный комментарии и повторные запуски)"
           {
             echo "### Лимит команд агента исчерпан"
             echo ""
@@ -116,7 +116,7 @@ jobs:
             echo "- **Причина:** $reason"
             echo "- **SHA:** \`$sha\`"
             echo "- **Лог:** $run_url"
-          } | gh issue comment "$NUMBER" --body-file -
+          } | gh issue comment "$NUMBER" -R "$GITHUB_REPOSITORY" --body-file -
 
       - name: Run OpenCode
         if: steps.limit.outputs.skip != 'true'

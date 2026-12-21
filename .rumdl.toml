@@ -11,6 +11,8 @@ exclude = [".agents/**"]
 # Исключение пересмотреть 2026-12-14.
 [per-file-ignores]
 "docs/agents/issue-tracker.md" = ["MD013"]
+# release-please добавляет две пустые строки после заголовка релиза.
+"CHANGELOG.md" = ["MD012"]
 
 # README использует сворачиваемый блок Hexlet — это допустимый HTML.
 [MD033]
